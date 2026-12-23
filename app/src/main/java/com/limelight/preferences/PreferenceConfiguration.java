@@ -133,6 +133,7 @@ public class PreferenceConfiguration {
     public boolean autoBitrate;
     public int orientation; // ActivityInfo.SCREEN_ORIENTATION_*, UNSPECIFIED means automatic
     public int uiOrientation; // Same as above, for everything but the stream
+    public boolean uiOrientationAutoReversed; // Automatic uses reversed landscape with a gamepad
     public FormatOption videoFormat;
     public int deadzonePercentage;
     public int streamMenuHoldMs;
@@ -575,6 +576,7 @@ public class PreferenceConfiguration {
 
         config.orientation = getOrientationValue(prefs.getString(ORIENTATION_PREF_STRING, "auto"));
         config.uiOrientation = getOrientationValue(prefs.getString(UI_ORIENTATION_PREF_STRING, "auto"));
+        config.uiOrientationAutoReversed = "auto_reversed".equals(prefs.getString(UI_ORIENTATION_PREF_STRING, "auto"));
         config.autoBitrate = prefs.getBoolean(AUTO_BITRATE_PREF_STRING, false);
 
         String audioConfig = prefs.getString(AUDIO_CONFIG_PREF_STRING, DEFAULT_AUDIO_CONFIG);

@@ -13,9 +13,11 @@ import com.limelight.preferences.PreferenceConfiguration;
 public abstract class UiActivity extends Activity implements InputManager.InputDeviceListener {
 
     private void applyOrientation() {
-        int orientation = PreferenceConfiguration.readPreferences(this).uiOrientation;
+        PreferenceConfiguration prefs = PreferenceConfiguration.readPreferences(this);
+        int orientation = prefs.uiOrientation;
         if (orientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED && ControllerHandler.isGamepadConnected()) {
-            orientation = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
+            orientation = prefs.uiOrientationAutoReversed ?
+                    ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
         }
         setRequestedOrientation(orientation);
     }

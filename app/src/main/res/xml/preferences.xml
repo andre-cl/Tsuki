@@ -2,6 +2,39 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:seekbar="http://schemas.moonlight-stream.com/apk/res/seekbar">
 
+    <PreferenceCategory android:title="@string/category_tsuki_settings">
+        <CheckBoxPreference
+            android:key="checkbox_auto_bitrate"
+            android:title="@string/title_checkbox_auto_bitrate"
+            android:summary="@string/summary_checkbox_auto_bitrate"
+            android:defaultValue="false" />
+        <ListPreference
+            android:key="list_orientation"
+            android:title="@string/title_orientation_list"
+            android:summary="@string/summary_orientation_list"
+            android:entries="@array/orientation_names"
+            android:entryValues="@array/orientation_values"
+            android:defaultValue="auto" />
+        <ListPreference
+            android:key="list_ui_orientation"
+            android:title="@string/title_ui_orientation_list"
+            android:summary="@string/summary_ui_orientation_list"
+            android:entries="@array/ui_orientation_names"
+            android:entryValues="@array/ui_orientation_values"
+            android:defaultValue="auto" />
+        <com.limelight.preferences.SeekBarPreference
+            android:key="seekbar_stream_menu_hold_ms"
+            android:dialogMessage="@string/summary_seekbar_stream_menu_hold"
+            android:defaultValue="1500"
+            seekbar:min="500"
+            android:max="5000"
+            seekbar:step="100"
+            seekbar:keyStep="100"
+            seekbar:divisor="1000"
+            android:summary="@string/summary_seekbar_stream_menu_hold"
+            android:text="@string/suffix_seekbar_stream_menu_hold"
+            android:title="@string/title_seekbar_stream_menu_hold"/>
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_basic_settings"
         android:key="category_basic_settings">
         <ListPreference
@@ -29,11 +62,6 @@
             android:summary="@string/summary_seekbar_bitrate"
             android:text="@string/suffix_seekbar_bitrate_mbps"
             android:title="@string/title_seekbar_bitrate" />
-        <CheckBoxPreference
-            android:key="checkbox_auto_bitrate"
-            android:title="@string/title_checkbox_auto_bitrate"
-            android:summary="@string/summary_checkbox_auto_bitrate"
-            android:defaultValue="false" />
         <ListPreference
             android:key="frame_pacing"
             android:title="@string/title_frame_pacing"
@@ -41,13 +69,6 @@
             android:entryValues="@array/video_frame_pacing_values"
             android:summary="@string/summary_frame_pacing"
             android:defaultValue="latency" />
-        <ListPreference
-            android:key="list_orientation"
-            android:title="@string/title_orientation_list"
-            android:summary="@string/summary_orientation_list"
-            android:entries="@array/orientation_names"
-            android:entryValues="@array/orientation_values"
-            android:defaultValue="auto" />
         <CheckBoxPreference
             android:key="checkbox_stretch_video"
             android:title="@string/title_checkbox_stretch_video"
@@ -76,18 +97,6 @@
             android:summary="@string/summary_seekbar_deadzone"
             android:text="@string/suffix_seekbar_deadzone"
             android:title="@string/title_seekbar_deadzone"/>
-        <com.limelight.preferences.SeekBarPreference
-            android:key="seekbar_stream_menu_hold_ms"
-            android:dialogMessage="@string/summary_seekbar_stream_menu_hold"
-            android:defaultValue="1500"
-            seekbar:min="500"
-            android:max="5000"
-            seekbar:step="100"
-            seekbar:keyStep="100"
-            seekbar:divisor="1000"
-            android:summary="@string/summary_seekbar_stream_menu_hold"
-            android:text="@string/suffix_seekbar_stream_menu_hold"
-            android:title="@string/title_seekbar_stream_menu_hold"/>
         <CheckBoxPreference
             android:key="checkbox_multi_controller"
             android:title="@string/title_checkbox_multi_controller"
@@ -236,13 +245,6 @@
             android:title="@string/title_checkbox_enable_pip"
             android:summary="@string/summary_checkbox_enable_pip"
             android:defaultValue="false" />
-        <ListPreference
-            android:key="list_ui_orientation"
-            android:title="@string/title_ui_orientation_list"
-            android:summary="@string/summary_ui_orientation_list"
-            android:entries="@array/orientation_names"
-            android:entryValues="@array/orientation_values"
-            android:defaultValue="auto" />
         <com.limelight.preferences.LanguagePreference
             android:key="list_languages"
             android:title="@string/title_language_list"
