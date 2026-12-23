@@ -8,7 +8,6 @@ import android.content.res.Configuration;
 import android.media.MediaCodecInfo;
 import android.os.Build;
 import android.os.Bundle;
-import android.app.Activity;
 import android.os.Handler;
 import android.os.Vibrator;
 import android.preference.CheckBoxPreference;
@@ -31,13 +30,14 @@ import com.limelight.LimeLog;
 import com.limelight.PcView;
 import com.limelight.R;
 import com.limelight.binding.video.MediaCodecHelper;
+import com.limelight.ui.UiActivity;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.UiHelper;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
 
-public class StreamSettings extends Activity {
+public class StreamSettings extends UiActivity {
     private PreferenceConfiguration previousPrefs;
     private int previousDisplayPixelCount;
 

@@ -294,6 +294,8 @@
     <string name="auto_bitrate_reduced">Pérdida de paquetes persistente. Bajando el bitrate a %1$.1f Mbps</string>
     <string name="title_orientation_list">Orientación del stream</string>
     <string name="summary_orientation_list">Posición de la pantalla durante el stream. Los controles en pantalla están pensados para horizontal</string>
+    <string name="title_ui_orientation_list">Orientación de la interfaz</string>
+    <string name="summary_ui_orientation_list">Posición de los menús. En automática pasa a horizontal al conectar un gamepad</string>
     <string name="orientation_auto">Automática</string>
     <string name="orientation_landscape">Horizontal</string>
     <string name="orientation_reverse_landscape">Horizontal invertida</string>

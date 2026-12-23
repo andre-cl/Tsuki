@@ -236,6 +236,13 @@
             android:title="@string/title_checkbox_enable_pip"
             android:summary="@string/summary_checkbox_enable_pip"
             android:defaultValue="false" />
+        <ListPreference
+            android:key="list_ui_orientation"
+            android:title="@string/title_ui_orientation_list"
+            android:summary="@string/summary_ui_orientation_list"
+            android:entries="@array/orientation_names"
+            android:entryValues="@array/orientation_values"
+            android:defaultValue="auto" />
         <com.limelight.preferences.LanguagePreference
             android:key="list_languages"
             android:title="@string/title_language_list"

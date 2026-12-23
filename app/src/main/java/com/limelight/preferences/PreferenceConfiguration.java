@@ -30,6 +30,7 @@ public class PreferenceConfiguration {
     static final String RESOLUTION_PREF_STRING = "list_resolution";
     static final String FPS_PREF_STRING = "list_fps";
     private static final String ORIENTATION_PREF_STRING = "list_orientation";
+    private static final String UI_ORIENTATION_PREF_STRING = "list_ui_orientation";
     public static final String AUTO_BITRATE_PREF_STRING = "checkbox_auto_bitrate";
     public static final String BITRATE_PREF_STRING = "seekbar_bitrate_kbps";
     private static final String BITRATE_PREF_OLD_STRING = "seekbar_bitrate";
@@ -131,6 +132,7 @@ public class PreferenceConfiguration {
     public int bitrate;
     public boolean autoBitrate;
     public int orientation; // ActivityInfo.SCREEN_ORIENTATION_*, UNSPECIFIED means automatic
+    public int uiOrientation; // Same as above, for everything but the stream
     public FormatOption videoFormat;
     public int deadzonePercentage;
     public int streamMenuHoldMs;
@@ -572,6 +574,7 @@ public class PreferenceConfiguration {
         }
 
         config.orientation = getOrientationValue(prefs.getString(ORIENTATION_PREF_STRING, "auto"));
+        config.uiOrientation = getOrientationValue(prefs.getString(UI_ORIENTATION_PREF_STRING, "auto"));
         config.autoBitrate = prefs.getBoolean(AUTO_BITRATE_PREF_STRING, false);
 
         String audioConfig = prefs.getString(AUDIO_CONFIG_PREF_STRING, DEFAULT_AUDIO_CONFIG);
