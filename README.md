@@ -7,7 +7,7 @@ No está afiliado a Moonlight, a Valve ni a Steam.
 ## Diferencias con Moonlight
 
 * Inicio centrado en un PC, con acceso directo a Steam Big Picture.
-* Menú durante el stream: mantén pulsado Select/Back en el mando, o usa «atrás» en Android.
+* Menú durante el stream: mantén pulsado Select/Back en el mando (el tiempo se ajusta en Ajustes), o usa «atrás» en Android.
   Permite ver estadísticas, activar el modo ratón, ajustar el bitrate, pausar y detener.
 * Avisos de conexión específicos: pérdida de paquetes, latencia alta, conexión inestable o sin vídeo.
 * Bitrate automático opcional.

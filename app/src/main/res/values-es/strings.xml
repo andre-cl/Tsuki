@@ -325,5 +325,7 @@
     <string name="menu_stop_confirm">Se cerrará el juego. ¿Detener?</string>
     <string name="title_checkbox_auto_bitrate">Bitrate automático</string>
     <string name="summary_checkbox_auto_bitrate">Baja el bitrate si la pérdida de paquetes persiste. El stream se reconecta un momento y nunca supera el bitrate que elijas</string>
+    <string name="title_seekbar_stream_menu_hold">Tiempo para abrir el menú</string>
+    <string name="summary_seekbar_stream_menu_hold">Cuánto hay que mantener Select/Back en el mando para abrir el menú durante el stream</string>
     <string name="reconnecting_msg">Aplicando cambios. Tu juego sigue abierto…</string>
 </resources>

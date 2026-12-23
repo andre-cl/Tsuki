@@ -144,6 +144,9 @@
     <string name="menu_stop_confirm">The game will close. Stop?</string>
     <string name="title_checkbox_auto_bitrate">Automatic bitrate</string>
     <string name="summary_checkbox_auto_bitrate">Lower the bitrate when packet loss persists. The stream reconnects briefly and never exceeds the bitrate you chose</string>
+    <string name="title_seekbar_stream_menu_hold">Stream menu hold time</string>
+    <string name="summary_seekbar_stream_menu_hold">How long to hold Select/Back on the gamepad to open the menu while streaming</string>
+    <string name="suffix_seekbar_stream_menu_hold" translatable="false">s</string>
     <string name="reconnecting_msg">Applying changes. Your game is still running…</string>
     <string name="poor_connection_msg">Poor connection to PC</string>
     <string name="perf_overlay_streamdetails">Video stream: %1$s %2$.2f FPS</string>

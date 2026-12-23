@@ -63,8 +63,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private static final int MINIMUM_BUTTON_DOWN_TIME_MS = 25;
 
-    private static final int BACK_DOWN_TIME_STREAM_MENU_MS = 1500;
-
     // Buttons that navigate the stream menu, and the Android keys they act as
     private static final int[][] STREAM_MENU_KEYS = {
             { ControllerPacket.UP_FLAG, KeyEvent.KEYCODE_DPAD_UP },
@@ -3006,6 +3004,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         private final Runnable streamMenuHoldRunnable = () -> {
             if (streamMenuHoldPending) {
                 streamMenuHoldPending = false;
+                gestures.setStreamMenuHold(false);
                 streamMenuContext = this;
                 gestures.openStreamMenu();
             }
@@ -3020,11 +3019,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             cancelStreamMenuHold();
             if (held) {
                 streamMenuHoldArmed = streamMenuHoldPending = true;
-                mainThreadHandler.postDelayed(streamMenuHoldRunnable, BACK_DOWN_TIME_STREAM_MENU_MS);
+                mainThreadHandler.postDelayed(streamMenuHoldRunnable, prefConfig.streamMenuHoldMs);
+                gestures.setStreamMenuHold(true);
             }
         }
 
         void cancelStreamMenuHold() {
+            if (streamMenuHoldPending) {
+                gestures.setStreamMenuHold(false);
+            }
             streamMenuHoldArmed = streamMenuHoldPending = false;
             mainThreadHandler.removeCallbacks(streamMenuHoldRunnable);
         }

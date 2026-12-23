@@ -64,6 +64,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.util.Rational;
 import android.view.Display;
@@ -81,6 +82,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -160,6 +162,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private boolean poorConnectionReported;
     private ConnectionMonitor.Issue lastConnectionIssue = ConnectionMonitor.Issue.NONE;
     private final Runnable videoStalled = this::onVideoStalled;
+
+    // Quick presses of Back are regular input, so they shouldn't show the progress
+    private static final int MENU_HOLD_PROGRESS_DELAY_MS = 250;
+    private ProgressBar menuHoldProgress;
+    private long menuHoldStartTime;
+    private final Runnable updateMenuHoldProgress = this::updateMenuHoldProgress;
 
     private StreamMenu streamMenu;
     private Runnable quitRunningApp;
@@ -289,6 +297,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         notificationOverlayView = findViewById(R.id.notificationOverlay);
 
         performanceOverlayView = findViewById(R.id.performanceOverlay);
+
+        menuHoldProgress = findViewById(R.id.menuHoldProgress);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this, this);
 
@@ -1581,10 +1591,34 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    private boolean canOpenStreamMenu() {
+        // isHidingOverlays is set in PiP
+        return connected && streamMenu == null && !isHidingOverlays && !isFinishing();
+    }
+
+    @Override
+    public void setStreamMenuHold(final boolean holding) {
+        runOnUiThread(() -> {
+            menuHoldProgress.removeCallbacks(updateMenuHoldProgress);
+            menuHoldProgress.setVisibility(View.GONE);
+            if (holding && canOpenStreamMenu()) {
+                menuHoldStartTime = SystemClock.uptimeMillis();
+                menuHoldProgress.postDelayed(updateMenuHoldProgress, MENU_HOLD_PROGRESS_DELAY_MS);
+            }
+        });
+    }
+
+    // Not an Animator, because those jump to the end if the user turned system animations off
+    private void updateMenuHoldProgress() {
+        long elapsed = SystemClock.uptimeMillis() - menuHoldStartTime;
+        menuHoldProgress.setProgress((int)(elapsed * menuHoldProgress.getMax() / prefConfig.streamMenuHoldMs));
+        menuHoldProgress.setVisibility(View.VISIBLE);
+        menuHoldProgress.postOnAnimation(updateMenuHoldProgress);
+    }
+
     @Override
     public void openStreamMenu() {
-        // isHidingOverlays is set in PiP
-        if (!connected || streamMenu != null || isHidingOverlays || isFinishing()) {
+        if (!canOpenStreamMenu()) {
             return;
         }
 
