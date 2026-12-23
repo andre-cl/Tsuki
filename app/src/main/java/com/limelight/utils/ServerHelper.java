@@ -22,6 +22,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.UnknownHostException;
 import java.security.cert.CertificateEncodingException;
+import java.security.cert.X509Certificate;
 
 public class ServerHelper {
     public static final String CONNECTION_TEST_SERVER = "android.conntest.moonlight-stream.org";
@@ -121,20 +122,34 @@ public class ServerHelper {
                               final NvApp app,
                               final ComputerManagerService.ComputerManagerBinder managerBinder,
                               final Runnable onComplete) {
-        Toast.makeText(parent, parent.getResources().getString(R.string.applist_quit_app) + " " + app.getAppName() + "...", Toast.LENGTH_SHORT).show();
+        doQuit(parent, computer.activeAddress, computer.httpsPort, managerBinder.getUniqueId(),
+                computer.serverCert, computer.isCaTrustedIdentity(), app.getAppName(), onComplete);
+    }
+
+    public static void doQuit(final Activity parent,
+                              final ComputerDetails.AddressTuple address,
+                              final int httpsPort,
+                              final String uniqueId,
+                              final X509Certificate serverCert,
+                              final boolean preferHttps,
+                              final String appName,
+                              final Runnable onComplete) {
+        Toast.makeText(parent, parent.getResources().getString(R.string.applist_quit_app) + " " + appName + "...", Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 NvHTTP httpConn;
                 String message;
                 try {
-                    httpConn = new NvHTTP(ServerHelper.getCurrentAddressFromComputer(computer), computer.httpsPort,
-                            managerBinder.getUniqueId(), computer.serverCert, PlatformBinding.getCryptoProvider(parent),
-                            computer.isCaTrustedIdentity());
+                    if (address == null) {
+                        throw new IOException("No active address");
+                    }
+                    httpConn = new NvHTTP(address, httpsPort, uniqueId, serverCert,
+                            PlatformBinding.getCryptoProvider(parent), preferHttps);
                     if (httpConn.quitApp()) {
-                        message = parent.getResources().getString(R.string.applist_quit_success) + " " + app.getAppName();
+                        message = parent.getResources().getString(R.string.applist_quit_success) + " " + appName;
                     } else {
-                        message = parent.getResources().getString(R.string.applist_quit_fail) + " " + app.getAppName();
+                        message = parent.getResources().getString(R.string.applist_quit_fail) + " " + appName;
                     }
                 } catch (HostHttpResponseException e) {
                     if (e.getErrorCode() == 599) {

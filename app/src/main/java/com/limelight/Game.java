@@ -30,6 +30,7 @@ import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.GameGestures;
+import com.limelight.ui.StreamMenu;
 import com.limelight.ui.StreamView;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -61,6 +62,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.preference.PreferenceManager;
 import android.util.Rational;
 import android.view.Display;
 import android.view.InputDevice;
@@ -150,6 +152,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
+
+    private StreamMenu streamMenu;
+    private Runnable quitRunningApp;
 
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
@@ -491,6 +496,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 new ComputerDetails.AddressTuple(host, port),
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert, preferHttps);
+        final X509Certificate quitServerCert = serverCert;
+        quitRunningApp = () -> ServerHelper.doQuit(this, new ComputerDetails.AddressTuple(host, port),
+                httpsPort, uniqueId, quitServerCert, preferHttps, app.getAppName(), null);
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator();
 
@@ -697,6 +705,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private void adjustUiStateForPip(boolean isPip) {
         if (isPip) {
             isHidingOverlays = true;
+
+            if (streamMenu != null) {
+                streamMenu.dismiss();
+            }
 
             if (virtualController != null) {
                 virtualController.hide();
@@ -1107,6 +1119,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     protected void onStop() {
         super.onStop();
+
+        if (streamMenu != null) {
+            streamMenu.dismiss();
+        }
 
         SpinnerDialog.closeDialogs(this);
         Dialog.closeDialogs();
@@ -1539,6 +1555,94 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         LimeLog.info("Toggling keyboard overlay");
         InputMethodManager inputManager = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         inputManager.toggleSoftInput(0, 0);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (connected) {
+            openStreamMenu();
+        }
+        else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    public void openStreamMenu() {
+        // isHidingOverlays is set in PiP
+        if (!connected || streamMenu != null || isHidingOverlays || isFinishing()) {
+            return;
+        }
+
+        final boolean wasGrabbed = grabbedInput;
+        setInputGrabState(false);
+
+        controllerHandler.setStreamMenuOpen(true);
+        streamMenu = new StreamMenu(this, prefConfig,
+                controllerHandler.isMouseEmulationAvailable(), controllerHandler.isMouseEmulationActive(),
+                new StreamMenu.Listener() {
+                    @Override
+                    public void onStatsChanged(boolean enabled) {
+                        prefConfig.enablePerfOverlay = enabled;
+                        savePreference(PreferenceConfiguration.ENABLE_PERF_OVERLAY_STRING, enabled);
+                        performanceOverlayView.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                    }
+
+                    @Override
+                    public void onMouseModeChanged() {
+                        controllerHandler.toggleMouseEmulation();
+                    }
+
+                    @Override
+                    public void onAutoBitrateChanged(boolean enabled) {
+                        prefConfig.autoBitrate = enabled;
+                        savePreference(PreferenceConfiguration.AUTO_BITRATE_PREF_STRING, enabled);
+                    }
+
+                    @Override
+                    public void onBitrateApplied(int bitrateKbps) {
+                        PreferenceManager.getDefaultSharedPreferences(Game.this).edit()
+                                .putInt(PreferenceConfiguration.BITRATE_PREF_STRING, bitrateKbps).apply();
+
+                        Intent intent = new Intent(getIntent());
+                        intent.removeExtra(EXTRA_BITRATE);
+                        reconnect(intent);
+                    }
+
+                    @Override
+                    public void onPauseStream() {
+                        finish();
+                    }
+
+                    @Override
+                    public void onStopStream() {
+                        displayedFailureDialog = true;
+                        stopConnection(() -> runOnUiThread(quitRunningApp));
+                        finish();
+                    }
+                });
+        streamMenu.setOnDismissListener(dialog -> {
+            streamMenu = null;
+            controllerHandler.setStreamMenuOpen(false);
+            if (connected) {
+                setInputGrabState(wasGrabbed);
+                hideSystemUi(0);
+            }
+        });
+        streamMenu.show();
+    }
+
+    private void savePreference(String key, boolean value) {
+        PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(key, value).apply();
+    }
+
+    @Override
+    public void sendStreamMenuKey(final int keyCode, final boolean down) {
+        runOnUiThread(() -> {
+            if (streamMenu != null) {
+                streamMenu.injectKey(keyCode, down);
+            }
+        });
     }
 
     private byte getLiTouchTypeFromEvent(MotionEvent event) {
@@ -2370,6 +2474,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 // Let the display go to sleep now
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+                if (streamMenu != null) {
+                    streamMenu.dismiss();
+                }
+
                 // Stop processing controller input
                 controllerHandler.stop();
 
@@ -2499,7 +2607,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 h.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        setInputGrabState(true);
+                        if (streamMenu == null) {
+                            setInputGrabState(true);
+                        }
                     }
                 }, 500);
 

@@ -29,6 +29,11 @@
             android:summary="@string/summary_seekbar_bitrate"
             android:text="@string/suffix_seekbar_bitrate_mbps"
             android:title="@string/title_seekbar_bitrate" />
+        <CheckBoxPreference
+            android:key="checkbox_auto_bitrate"
+            android:title="@string/title_checkbox_auto_bitrate"
+            android:summary="@string/summary_checkbox_auto_bitrate"
+            android:defaultValue="false" />
         <ListPreference
             android:key="frame_pacing"
             android:title="@string/title_frame_pacing"

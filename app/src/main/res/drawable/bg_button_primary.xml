@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape>
+            <solid android:color="@color/tsuki_accent"/>
+            <stroke android:width="3dp" android:color="@android:color/white"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape>
+            <solid android:color="#5F80E6"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <solid android:color="@color/tsuki_accent"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+</selector>

@@ -285,5 +285,18 @@
     <string name="title_seekbar_vibrate_fallback_strength">Ajustar la intensidad del ruido emulado</string>
     <string name="summary_seekbar_vibrate_fallback_strength">Amplifica o reduce la intensidad de la vibración de tu dispositivo</string>
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
+    <string name="mouse_mode_on">El mando ahora es un ratón</string>
+    <string name="mouse_mode_off">El mando vuelve a ser un mando</string>
+    <string name="menu_continue">Volver al juego</string>
+    <string name="menu_stats">Estadísticas del stream</string>
+    <string name="menu_mouse">Mando como ratón</string>
+    <string name="menu_mouse_unavailable">Mando como ratón (conecta un mando)</string>
+    <string name="menu_bitrate">Bitrate: %1$.1f Mbps</string>
+    <string name="menu_apply_bitrate">Aplicar y reconectar</string>
+    <string name="menu_pause">Pausar (deja el juego abierto)</string>
+    <string name="menu_stop">Detener sesión</string>
+    <string name="menu_stop_confirm">Perderás lo que no hayas guardado. Pulsa otra vez para detener</string>
+    <string name="title_checkbox_auto_bitrate">Bitrate automático</string>
+    <string name="summary_checkbox_auto_bitrate">Baja el bitrate si la pérdida de paquetes persiste. El stream se reconecta un momento y nunca supera el bitrate que elijas</string>
     <string name="reconnecting_msg">Aplicando cambios. Tu juego sigue abierto…</string>
 </resources>

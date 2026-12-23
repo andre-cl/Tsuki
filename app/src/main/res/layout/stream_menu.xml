@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="320dp"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_stream_menu"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <Button
+            android:id="@+id/menuContinue"
+            style="@style/TsukiButton.Primary"
+            android:text="@string/menu_continue"/>
+
+        <Switch
+            android:id="@+id/menuStats"
+            style="@style/TsukiMenuSwitch"
+            android:text="@string/menu_stats"/>
+
+        <Switch
+            android:id="@+id/menuMouse"
+            style="@style/TsukiMenuSwitch"
+            android:text="@string/menu_mouse"/>
+
+        <Switch
+            android:id="@+id/menuAutoBitrate"
+            style="@style/TsukiMenuSwitch"
+            android:text="@string/title_checkbox_auto_bitrate"/>
+
+        <TextView
+            android:id="@+id/menuBitrateText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/tsuki_text"
+            android:textSize="16sp"/>
+
+        <SeekBar
+            android:id="@+id/menuBitrate"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:contentDescription="@string/title_seekbar_bitrate"/>
+
+        <Button
+            android:id="@+id/menuApplyBitrate"
+            style="@style/TsukiButton"
+            android:text="@string/menu_apply_bitrate"/>
+
+        <Button
+            android:id="@+id/menuPause"
+            style="@style/TsukiButton"
+            android:layout_marginTop="20dp"
+            android:text="@string/menu_pause"/>
+
+        <Button
+            android:id="@+id/menuStop"
+            style="@style/TsukiButton"
+            android:text="@string/menu_stop"
+            android:textColor="@color/tsuki_danger"/>
+    </LinearLayout>
+</ScrollView>
