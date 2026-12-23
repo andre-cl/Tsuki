@@ -2874,10 +2874,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
 
-        // The bitrate is only reduced once video is back, since reconnecting could fail now
         connectionMonitor.onVideoStalled();
         showConnectionIssue();
         connectionMonitorHandler.postDelayed(videoStalled, 1000);
+
+        // Reconnecting may bring the video back sooner than waiting for it
+        reduceBitrateIfNeeded();
     }
 
     private void showConnectionIssue() {

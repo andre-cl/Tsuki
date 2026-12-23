@@ -105,16 +105,26 @@ public class ConnectionMonitorTest {
     }
 
     @Test
-    public void stalledSecondsCountAsLossOnceVideoReturns() {
+    public void stalledSecondsCountAsLoss() {
         monitor.onVideoStalled();
         feed(1, 5, 1, 90);
         assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
         monitor.onVideoStalled();
-        monitor.onVideoStalled();
+        assertEquals(14000, monitor.getRecommendedBitrate(20000, 0));
         feed(1, 5, 1, 0);
         assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
         feed(1, 5, 1, 90);
         assertEquals(14000, monitor.getRecommendedBitrate(20000, 0));
+    }
+
+    @Test
+    public void stallWithoutMeasuredLossKeepsBitrate() {
+        for (int i = 0; i < 40; i++) {
+            monitor.onVideoStalled();
+            assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
+        }
+        feed(1, 5, 1, 0);
+        assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
     }
 
     @Test

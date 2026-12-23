@@ -36,13 +36,14 @@ public class ConnectionMonitor {
     private final boolean[] active = new boolean[Issue.values().length];
     private final float[] lastBadValue = new float[Issue.values().length];
     private int recentLoss; // One bit per second, the lowest is the latest
+    private int recentStalls; // Seconds of recentLoss that are only known to have no video
     private int connectedSeconds;
     private boolean videoStalled;
 
     public void update(int rttMs, int rttVarianceMs, float lossPercent, boolean poorConnectionReported) {
         videoStalled = false;
         // The poor connection report lags behind, so it would count the same burst several times here
-        recordSecond(lossPercent >= LOSS_THRESHOLD_PERCENT);
+        recordSecond(lossPercent >= LOSS_THRESHOLD_PERCENT, false);
         track(Issue.PACKET_LOSS, lossPercent >= LOSS_THRESHOLD_PERCENT || poorConnectionReported, lossPercent);
         if (lossPercent >= SEVERE_LOSS_THRESHOLD_PERCENT) {
             active[Issue.PACKET_LOSS.ordinal()] = true;
@@ -56,14 +57,15 @@ public class ConnectionMonitor {
      */
     public void onVideoStalled() {
         for (int i = videoStalled ? 1 : STALL_SECONDS; i > 0; i--) {
-            recordSecond(true);
+            recordSecond(true, true);
         }
         videoStalled = true;
     }
 
-    private void recordSecond(boolean lost) {
+    private void recordSecond(boolean lost, boolean stalled) {
         connectedSeconds++;
         recentLoss = (recentLoss << 1 | (lost ? 1 : 0)) & LOSS_WINDOW_MASK;
+        recentStalls = (recentStalls << 1 | (stalled ? 1 : 0)) & LOSS_WINDOW_MASK;
     }
 
     private void track(Issue issue, boolean bad, float value) {
@@ -108,8 +110,9 @@ public class ConnectionMonitor {
      * @return the bitrate to reconnect with, or the current one if it should not change
      */
     public int getRecommendedBitrate(int currentKbps, int reductions) {
-        // Don't reconnect if loss is already over or the host just paused the video
-        boolean losingNow = (recentLoss & 1) != 0;
+        // Don't reconnect if loss is already over. Loss can't be measured during a stall, so
+        // require some before it, otherwise the host may have just paused the video.
+        boolean losingNow = (videoStalled ? recentLoss & ~recentStalls : recentLoss & 1) != 0;
         if (!losingNow || Integer.bitCount(recentLoss) < LOSS_SECONDS_TO_REDUCE ||
                 reductions >= MAX_REDUCTIONS ||
                 currentKbps <= MIN_BITRATE_KBPS ||
