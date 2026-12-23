@@ -563,6 +563,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     private void setPreferredOrientationForCurrentDisplay() {
+        if (prefConfig.orientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+            setRequestedOrientation(prefConfig.orientation);
+            return;
+        }
+
         Display display = UiHelper.getDisplay(this);
 
         // For semi-square displays, we use more complex logic to determine which orientation to use (if any)

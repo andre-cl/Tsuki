@@ -2,6 +2,7 @@ package com.limelight.preferences;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.preference.PreferenceManager;
@@ -28,6 +29,7 @@ public class PreferenceConfiguration {
 
     static final String RESOLUTION_PREF_STRING = "list_resolution";
     static final String FPS_PREF_STRING = "list_fps";
+    private static final String ORIENTATION_PREF_STRING = "list_orientation";
     public static final String AUTO_BITRATE_PREF_STRING = "checkbox_auto_bitrate";
     public static final String BITRATE_PREF_STRING = "seekbar_bitrate_kbps";
     private static final String BITRATE_PREF_OLD_STRING = "seekbar_bitrate";
@@ -126,6 +128,7 @@ public class PreferenceConfiguration {
     public int width, height, fps;
     public int bitrate;
     public boolean autoBitrate;
+    public int orientation; // ActivityInfo.SCREEN_ORIENTATION_*, UNSPECIFIED means automatic
     public FormatOption videoFormat;
     public int deadzonePercentage;
     public int oscOpacity;
@@ -341,6 +344,21 @@ public class PreferenceConfiguration {
         return context.getResources().getConfiguration().smallestScreenWidthDp < 500;
     }
 
+    private static int getOrientationValue(String orientation) {
+        switch (orientation) {
+            case "landscape":
+                return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+            case "reverse_landscape":
+                return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+            case "portrait":
+                return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            case "reverse_portrait":
+                return ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
+            default:
+                return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        }
+    }
+
     public static int getDefaultBitrate(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         return getDefaultBitrate(
@@ -550,6 +568,7 @@ public class PreferenceConfiguration {
             config.bitrate = getDefaultBitrate(context);
         }
 
+        config.orientation = getOrientationValue(prefs.getString(ORIENTATION_PREF_STRING, "auto"));
         config.autoBitrate = prefs.getBoolean(AUTO_BITRATE_PREF_STRING, false);
 
         String audioConfig = prefs.getString(AUDIO_CONFIG_PREF_STRING, DEFAULT_AUDIO_CONFIG);

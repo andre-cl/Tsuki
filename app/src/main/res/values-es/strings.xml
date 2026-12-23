@@ -292,6 +292,13 @@
     <string name="conn_issue_unstable">Conexión inestable · ±%1$d ms</string>
     <string name="conn_issue_no_video">No llega vídeo de tu PC</string>
     <string name="auto_bitrate_reduced">Pérdida de paquetes persistente. Bajando el bitrate a %1$.1f Mbps</string>
+    <string name="title_orientation_list">Orientación del stream</string>
+    <string name="summary_orientation_list">Posición de la pantalla durante el stream. Los controles en pantalla están pensados para horizontal</string>
+    <string name="orientation_auto">Automática</string>
+    <string name="orientation_landscape">Horizontal</string>
+    <string name="orientation_reverse_landscape">Horizontal invertida</string>
+    <string name="orientation_portrait">Vertical</string>
+    <string name="orientation_reverse_portrait">Vertical invertida</string>
     <string name="menu_continue">Volver al juego</string>
     <string name="menu_stats">Estadísticas del stream</string>
     <string name="menu_mouse">Mando como ratón</string>

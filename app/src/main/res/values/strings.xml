@@ -111,6 +111,13 @@
     <string name="conn_issue_unstable">Unstable connection · ±%1$d ms</string>
     <string name="conn_issue_no_video">No video from your PC</string>
     <string name="auto_bitrate_reduced">Persistent packet loss. Lowering bitrate to %1$.1f Mbps</string>
+    <string name="title_orientation_list">Stream orientation</string>
+    <string name="summary_orientation_list">Screen position while streaming. On-screen controls are designed for landscape</string>
+    <string name="orientation_auto">Automatic</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="orientation_reverse_landscape">Landscape (reversed)</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_reverse_portrait">Portrait (reversed)</string>
     <string name="menu_continue">Back to game</string>
     <string name="menu_stats">Stream statistics</string>
     <string name="menu_mouse">Controller as mouse</string>
