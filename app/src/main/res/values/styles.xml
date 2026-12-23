@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!--
         Base application theme, dependent on API level. This theme is replaced
@@ -62,6 +62,12 @@
         <item name="android:minWidth">0dp</item>
         <item name="android:padding">12dp</item>
         <item name="android:scaleType">fitCenter</item>
+    </style>
+
+    <style name="TsukiPopupMenu" parent="@android:style/Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_card</item>
+        <!-- As in the default context menu style, otherwise the menu gets cut off -->
+        <item name="android:overlapAnchor" tools:targetApi="23">true</item>
     </style>
 
     <style name="TsukiMenuSwitch" parent="@android:style/Widget.CompoundButton">

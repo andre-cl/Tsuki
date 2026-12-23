@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!--
         Base application theme for API 21+. This theme completely replaces
@@ -14,6 +14,9 @@
         <item name="android:colorAccent">@color/tsuki_accent</item>
         <item name="android:windowBackground">@color/tsuki_background</item>
         <item name="android:colorBackground">@color/tsuki_background</item>
+        <!-- Dialogs and popup menus -->
+        <item name="android:colorBackgroundFloating" tools:targetApi="23">@color/tsuki_surface</item>
+        <item name="android:contextPopupMenuStyle" tools:targetApi="24">@style/TsukiPopupMenu</item>
         <item name="android:textColorPrimary">@color/tsuki_text</item>
         <item name="android:textColorSecondary">@color/tsuki_text_secondary</item>
     </style>
