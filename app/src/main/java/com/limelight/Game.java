@@ -182,6 +182,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public static final String EXTRA_APP_HDR = "HDR";
     public static final String EXTRA_SERVER_CERT = "ServerCert";
     public static final String EXTRA_PREFER_HTTPS = "PreferHttps";
+    public static final String EXTRA_BITRATE = "Bitrate"; // Overrides the preference for this connection only
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -219,6 +220,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
+        prefConfig.bitrate = getIntent().getIntExtra(EXTRA_BITRATE, prefConfig.bitrate);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         // Enter landscape unless we're on a square screen
@@ -2260,7 +2262,36 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void stageComplete(String stage) {
     }
 
+    // The bitrate is fixed when the stream starts, so changing it requires a new connection.
+    // The host keeps the running app open and the new connection resumes it.
+    private void reconnect(final Intent intent) {
+        if (!connected) {
+            return;
+        }
+
+        // The old connection is going away on purpose
+        displayedFailureDialog = true;
+        spinner = SpinnerDialog.displayDialog(this, getResources().getString(R.string.conn_establishing_title),
+                getResources().getString(R.string.reconnecting_msg), true);
+
+        // Wait for the old connection to be fully torn down so the two never overlap
+        stopConnection(() -> runOnUiThread(() -> {
+            // The user may have left the stream in the meantime
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            // Finish first, otherwise singleTask would deliver the intent to this instance
+            finish();
+            startActivity(intent);
+        }));
+    }
+
     private void stopConnection() {
+        stopConnection(null);
+    }
+
+    private void stopConnection(final Runnable onStopped) {
         if (connecting || connected) {
             connecting = connected = false;
             updatePipAutoEnter();
@@ -2278,6 +2309,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             new Thread() {
                 public void run() {
                     conn.stop();
+                    if (onStopped != null) {
+                        onStopped.run();
+                    }
                 }
             }.start();
         }
