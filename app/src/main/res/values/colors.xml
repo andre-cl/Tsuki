@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tsuki_background">#0E1118</color>
+    <color name="tsuki_surface">#1A1F2E</color>
+    <color name="tsuki_surface_high">#2A3147</color>
+    <color name="tsuki_accent">#7C9CFF</color>
+    <color name="tsuki_on_accent">#0B1020</color>
+    <color name="tsuki_text">#F2F4FB</color>
+    <color name="tsuki_text_secondary">#A9B1C6</color>
+    <color name="tsuki_danger">#FF8A80</color>
+    <color name="tsuki_warning_background">#E68A5300</color>
+    <color name="tsuki_critical_background">#E6A3262A</color>
+</resources>

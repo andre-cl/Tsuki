@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!--
         Base application theme for API 21+. This theme completely replaces
@@ -7,8 +7,18 @@
     -->
     <style name="AppBaseTheme" parent="android:Theme.Material">
         <!-- API 21 theme customizations can go here. -->
-        <item name="android:statusBarColor">#212121</item>
-        <item name="android:navigationBarColor">#212121</item>
+        <item name="android:statusBarColor">@color/tsuki_background</item>
+        <item name="android:navigationBarColor">@color/tsuki_background</item>
+        <item name="android:colorPrimary">@color/tsuki_surface</item>
+        <item name="android:colorPrimaryDark">@color/tsuki_background</item>
+        <item name="android:colorAccent">@color/tsuki_accent</item>
+        <item name="android:windowBackground">@color/tsuki_background</item>
+        <item name="android:colorBackground">@color/tsuki_background</item>
+        <!-- Dialogs and popup menus -->
+        <item name="android:colorBackgroundFloating" tools:targetApi="23">@color/tsuki_surface</item>
+        <item name="android:contextPopupMenuStyle" tools:targetApi="24">@style/TsukiPopupMenu</item>
+        <item name="android:textColorPrimary">@color/tsuki_text</item>
+        <item name="android:textColorSecondary">@color/tsuki_text_secondary</item>
     </style>
 
 </resources>

@@ -63,6 +63,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private static final int MINIMUM_BUTTON_DOWN_TIME_MS = 25;
 
+    // Buttons that navigate the stream menu, and the Android keys they act as
+    private static final int[][] STREAM_MENU_KEYS = {
+            { ControllerPacket.UP_FLAG, KeyEvent.KEYCODE_DPAD_UP },
+            { ControllerPacket.DOWN_FLAG, KeyEvent.KEYCODE_DPAD_DOWN },
+            { ControllerPacket.LEFT_FLAG, KeyEvent.KEYCODE_DPAD_LEFT },
+            { ControllerPacket.RIGHT_FLAG, KeyEvent.KEYCODE_DPAD_RIGHT },
+            { ControllerPacket.A_FLAG, KeyEvent.KEYCODE_DPAD_CENTER },
+            { ControllerPacket.B_FLAG, KeyEvent.KEYCODE_BACK },
+    };
+
     private static final int EMULATING_SPECIAL = 0x1;
     private static final int EMULATING_SELECT = 0x2;
     private static final int EMULATING_TOUCHPAD = 0x4;
@@ -127,6 +137,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final Handler backgroundThreadHandler;
     private boolean hasGameController;
     private boolean stopped = false;
+
+    // While the stream menu is open, no controller input reaches the host
+    private volatile boolean streamMenuOpen = false;
+    private GenericControllerContext streamMenuContext; // Controller that opened the menu, if any
 
     private final PreferenceConfiguration prefConfig;
     private short currentControllers, initialControllers;
@@ -364,6 +378,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Otherwise, we'll try anything that claims to be a non-alphabetic keyboard
         return device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC;
+    }
+
+    public static boolean isGamepadConnected() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice dev = InputDevice.getDevice(id);
+            if (dev != null && hasJoystickAxes(dev)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static short getAttachedControllerMask(Context context) {
@@ -1206,7 +1230,95 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
+    private void releaseAllInputs(GenericControllerContext context) {
+        context.cancelStreamMenuHold();
+        context.inputMap = 0;
+        context.leftTrigger = context.rightTrigger = 0;
+        context.leftStickX = context.leftStickY = 0;
+        context.rightStickX = context.rightStickY = 0;
+        context.streamMenuLastInputMap = 0;
+        if (context.assignedControllerNumber) {
+            transmitControllerInput(context);
+        }
+    }
+
+    // Must be called on the main thread
+    public void setStreamMenuOpen(boolean open) {
+        // Set this first to stop the USB driver thread from sending new input
+        streamMenuOpen = open;
+        if (open) {
+            for (int i = 0; i < inputDeviceContexts.size(); i++) {
+                releaseAllInputs(inputDeviceContexts.valueAt(i));
+            }
+            for (int i = 0; i < usbDeviceContexts.size(); i++) {
+                releaseAllInputs(usbDeviceContexts.valueAt(i));
+            }
+            // The default context always claims controller 0, so only release it if it was in use
+            if (defaultContext.inputMap != 0 || streamMenuContext == defaultContext) {
+                releaseAllInputs(defaultContext);
+            }
+            disableSensors();
+        }
+        else {
+            streamMenuContext = null;
+            enableSensors();
+        }
+    }
+
+    private GenericControllerContext getMouseEmulationContext() {
+        if (streamMenuContext != null) {
+            return streamMenuContext;
+        }
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            if (inputDeviceContexts.valueAt(i).assignedControllerNumber) {
+                return inputDeviceContexts.valueAt(i);
+            }
+        }
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            if (usbDeviceContexts.valueAt(i).assignedControllerNumber) {
+                return usbDeviceContexts.valueAt(i);
+            }
+        }
+        return null;
+    }
+
+    public boolean isMouseEmulationAvailable() {
+        return getMouseEmulationContext() != null;
+    }
+
+    public boolean isMouseEmulationActive() {
+        GenericControllerContext context = getMouseEmulationContext();
+        return context != null && context.mouseEmulationActive;
+    }
+
+    public void toggleMouseEmulation() {
+        GenericControllerContext context = getMouseEmulationContext();
+        if (context != null) {
+            context.toggleMouseEmulation();
+        }
+    }
+
+    // All controller types report their state through here
     private void sendControllerInputPacket(GenericControllerContext originalContext) {
+        if (streamMenuOpen) {
+            // Android already delivers input from other controllers to the menu window
+            if (originalContext instanceof UsbDeviceContext) {
+                int changed = originalContext.inputMap ^ originalContext.streamMenuLastInputMap;
+                originalContext.streamMenuLastInputMap = originalContext.inputMap;
+                for (int[] key : STREAM_MENU_KEYS) {
+                    if ((changed & key[0]) != 0) {
+                        gestures.sendStreamMenuKey(key[1], (originalContext.inputMap & key[0]) != 0);
+                    }
+                }
+            }
+            return;
+        }
+
+        originalContext.updateStreamMenuHold();
+        transmitControllerInput(originalContext);
+    }
+
+    private void transmitControllerInput(GenericControllerContext originalContext) {
         assignControllerNumberIfNeeded(originalContext);
 
         // Take the context's controller number and fuse all inputs with the same number
@@ -1860,6 +1972,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     private void sendEmulatedMouseMove(short x, short y) {
+        if (streamMenuOpen) {
+            return;
+        }
         Vector2d vector = convertRawStickAxisToPixelMovement(x, y);
         if (vector.getMagnitude() >= 1) {
             conn.sendMouseMove((short)vector.getX(), (short)-vector.getY());
@@ -1867,6 +1982,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     private void sendEmulatedMouseScroll(short x, short y) {
+        if (streamMenuOpen) {
+            return;
+        }
         Vector2d vector = convertRawStickAxisToPixelMovement(x, y);
         if (vector.getMagnitude() >= 1) {
             conn.sendMouseHighResScroll((short)vector.getY());
@@ -2890,6 +3008,40 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public int mouseEmulationLastInputMap;
         public final int mouseEmulationReportPeriod = 50;
 
+        public int streamMenuLastInputMap;
+        private boolean streamMenuHoldArmed; // Stays set until Back is released, so a hold only fires once
+        private volatile boolean streamMenuHoldPending;
+        private final Runnable streamMenuHoldRunnable = () -> {
+            if (streamMenuHoldPending) {
+                streamMenuHoldPending = false;
+                gestures.setStreamMenuHold(false);
+                streamMenuContext = this;
+                gestures.openStreamMenu();
+            }
+        };
+
+        // Holding Back by itself opens the menu. Any other button cancels it, so combos still work.
+        void updateStreamMenuHold() {
+            boolean held = inputMap == ControllerPacket.BACK_FLAG;
+            if (held == streamMenuHoldArmed) {
+                return;
+            }
+            cancelStreamMenuHold();
+            if (held) {
+                streamMenuHoldArmed = streamMenuHoldPending = true;
+                mainThreadHandler.postDelayed(streamMenuHoldRunnable, prefConfig.streamMenuHoldMs);
+                gestures.setStreamMenuHold(true);
+            }
+        }
+
+        void cancelStreamMenuHold() {
+            if (streamMenuHoldPending) {
+                gestures.setStreamMenuHold(false);
+            }
+            streamMenuHoldArmed = streamMenuHoldPending = false;
+            mainThreadHandler.removeCallbacks(streamMenuHoldRunnable);
+        }
+
         public final Runnable mouseEmulationRunnable = new Runnable() {
             @Override
             public void run() {
@@ -2919,7 +3071,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public void toggleMouseEmulation() {
             mainThreadHandler.removeCallbacks(mouseEmulationRunnable);
             mouseEmulationActive = !mouseEmulationActive;
-            Toast.makeText(activityContext, "Mouse emulation is: " + (mouseEmulationActive ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(activityContext, mouseEmulationActive ? R.string.mouse_mode_on : R.string.mouse_mode_off, Toast.LENGTH_SHORT).show();
 
             if (mouseEmulationActive) {
                 mainThreadHandler.postDelayed(mouseEmulationRunnable, mouseEmulationReportPeriod);
@@ -2929,6 +3081,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public void destroy() {
             mouseEmulationActive = false;
             mainThreadHandler.removeCallbacks(mouseEmulationRunnable);
+            cancelStreamMenuHold();
         }
 
         public void sendControllerArrival() {}
@@ -3231,7 +3384,17 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // Don't release the controller number, because we will carry it over if it is present.
             // We also want to make sure the change is invisible to the host PC to avoid an add/remove
             // cycle for the gamepad which may break some games.
+            boolean restoreMouseEmulation = oldContext.mouseEmulationActive;
             oldContext.destroy();
+
+            // Opening the stream menu releases pointer capture, which can migrate the context
+            if (restoreMouseEmulation) {
+                this.mouseEmulationActive = true;
+                mainThreadHandler.postDelayed(this.mouseEmulationRunnable, this.mouseEmulationReportPeriod);
+            }
+            if (streamMenuContext == oldContext) {
+                streamMenuContext = this;
+            }
 
             // Copy over existing controller number state
             this.assignedControllerNumber = oldContext.assignedControllerNumber;

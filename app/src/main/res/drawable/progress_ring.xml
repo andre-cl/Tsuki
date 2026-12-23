@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="oval">
+            <solid android:color="#CC1A1F2E"/>
+        </shape>
+    </item>
+    <!-- Insets here would distort the start of the ring -->
+    <item android:id="@android:id/progress">
+        <shape android:shape="ring" android:useLevel="true"
+            android:innerRadius="20dp" android:thickness="6dp">
+            <solid android:color="@color/tsuki_accent"/>
+        </shape>
+    </item>
+</layer-list>

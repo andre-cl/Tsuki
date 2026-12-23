@@ -30,7 +30,9 @@ import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.GameGestures;
+import com.limelight.ui.StreamMenu;
 import com.limelight.ui.StreamView;
+import com.limelight.utils.ConnectionMonitor;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
@@ -61,6 +63,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.preference.PreferenceManager;
 import android.util.Rational;
 import android.view.Display;
 import android.view.InputDevice;
@@ -77,6 +82,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -151,6 +157,21 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
 
+    private final Handler connectionMonitorHandler = new Handler(Looper.getMainLooper());
+    private final ConnectionMonitor connectionMonitor = new ConnectionMonitor();
+    private boolean poorConnectionReported;
+    private ConnectionMonitor.Issue lastConnectionIssue = ConnectionMonitor.Issue.NONE;
+    private final Runnable videoStalled = this::onVideoStalled;
+
+    // Quick presses of Back are regular input, so they shouldn't show the progress
+    private static final int MENU_HOLD_PROGRESS_DELAY_MS = 250;
+    private ProgressBar menuHoldProgress;
+    private long menuHoldStartTime;
+    private final Runnable updateMenuHoldProgress = this::updateMenuHoldProgress;
+
+    private StreamMenu streamMenu;
+    private Runnable quitRunningApp;
+
     private WifiManager.WifiLock highPerfWifiLock;
     private WifiManager.WifiLock lowLatencyWifiLock;
 
@@ -182,6 +203,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public static final String EXTRA_APP_HDR = "HDR";
     public static final String EXTRA_SERVER_CERT = "ServerCert";
     public static final String EXTRA_PREFER_HTTPS = "PreferHttps";
+    public static final String EXTRA_BITRATE = "Bitrate"; // Overrides the preference for this connection only
+    public static final String EXTRA_BITRATE_REDUCTIONS = "BitrateReductions";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -219,6 +242,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Read the stream preferences
         prefConfig = PreferenceConfiguration.readPreferences(this);
+        prefConfig.bitrate = getIntent().getIntExtra(EXTRA_BITRATE, prefConfig.bitrate);
         tombstonePrefs = Game.this.getSharedPreferences("DecoderTombstone", 0);
 
         // Enter landscape unless we're on a square screen
@@ -273,6 +297,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         notificationOverlayView = findViewById(R.id.notificationOverlay);
 
         performanceOverlayView = findViewById(R.id.performanceOverlay);
+
+        menuHoldProgress = findViewById(R.id.menuHoldProgress);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this, this);
 
@@ -489,6 +515,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 new ComputerDetails.AddressTuple(host, port),
                 httpsPort, uniqueId, config,
                 PlatformBinding.getCryptoProvider(this), serverCert, preferHttps);
+        final X509Certificate quitServerCert = serverCert;
+        quitRunningApp = () -> ServerHelper.doQuit(this, new ComputerDetails.AddressTuple(host, port),
+                httpsPort, uniqueId, quitServerCert, preferHttps, app.getAppName(), null);
         controllerHandler = new ControllerHandler(this, conn, this, prefConfig);
         keyboardTranslator = new KeyboardTranslator();
 
@@ -539,6 +568,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     private void setPreferredOrientationForCurrentDisplay() {
+        if (prefConfig.orientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+            setRequestedOrientation(prefConfig.orientation);
+            return;
+        }
+
         Display display = UiHelper.getDisplay(this);
 
         // For semi-square displays, we use more complex logic to determine which orientation to use (if any)
@@ -695,6 +729,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private void adjustUiStateForPip(boolean isPip) {
         if (isPip) {
             isHidingOverlays = true;
+
+            if (streamMenu != null) {
+                streamMenu.dismiss();
+            }
 
             if (virtualController != null) {
                 virtualController.hide();
@@ -1105,6 +1143,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     protected void onStop() {
         super.onStop();
+
+        if (streamMenu != null) {
+            streamMenu.dismiss();
+        }
 
         SpinnerDialog.closeDialogs(this);
         Dialog.closeDialogs();
@@ -1537,6 +1579,119 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         LimeLog.info("Toggling keyboard overlay");
         InputMethodManager inputManager = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         inputManager.toggleSoftInput(0, 0);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (connected) {
+            openStreamMenu();
+        }
+        else {
+            super.onBackPressed();
+        }
+    }
+
+    private boolean canOpenStreamMenu() {
+        // isHidingOverlays is set in PiP
+        return connected && streamMenu == null && !isHidingOverlays && !isFinishing();
+    }
+
+    @Override
+    public void setStreamMenuHold(final boolean holding) {
+        runOnUiThread(() -> {
+            menuHoldProgress.removeCallbacks(updateMenuHoldProgress);
+            menuHoldProgress.setVisibility(View.GONE);
+            if (holding && canOpenStreamMenu()) {
+                menuHoldStartTime = SystemClock.uptimeMillis();
+                menuHoldProgress.postDelayed(updateMenuHoldProgress, MENU_HOLD_PROGRESS_DELAY_MS);
+            }
+        });
+    }
+
+    // Not an Animator, because those jump to the end if the user turned system animations off
+    private void updateMenuHoldProgress() {
+        long elapsed = SystemClock.uptimeMillis() - menuHoldStartTime;
+        menuHoldProgress.setProgress((int)(elapsed * menuHoldProgress.getMax() / prefConfig.streamMenuHoldMs));
+        menuHoldProgress.setVisibility(View.VISIBLE);
+        menuHoldProgress.postOnAnimation(updateMenuHoldProgress);
+    }
+
+    @Override
+    public void openStreamMenu() {
+        if (!canOpenStreamMenu()) {
+            return;
+        }
+
+        final boolean wasGrabbed = grabbedInput;
+        setInputGrabState(false);
+
+        controllerHandler.setStreamMenuOpen(true);
+        streamMenu = new StreamMenu(this, prefConfig,
+                controllerHandler.isMouseEmulationAvailable(), controllerHandler.isMouseEmulationActive(),
+                new StreamMenu.Listener() {
+                    @Override
+                    public void onStatsChanged(boolean enabled) {
+                        prefConfig.enablePerfOverlay = enabled;
+                        savePreference(PreferenceConfiguration.ENABLE_PERF_OVERLAY_STRING, enabled);
+                        performanceOverlayView.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                    }
+
+                    @Override
+                    public void onMouseModeChanged() {
+                        controllerHandler.toggleMouseEmulation();
+                    }
+
+                    @Override
+                    public void onAutoBitrateChanged(boolean enabled) {
+                        prefConfig.autoBitrate = enabled;
+                        savePreference(PreferenceConfiguration.AUTO_BITRATE_PREF_STRING, enabled);
+                    }
+
+                    @Override
+                    public void onBitrateApplied(int bitrateKbps) {
+                        PreferenceManager.getDefaultSharedPreferences(Game.this).edit()
+                                .putInt(PreferenceConfiguration.BITRATE_PREF_STRING, bitrateKbps).apply();
+
+                        Intent intent = new Intent(getIntent());
+                        intent.removeExtra(EXTRA_BITRATE);
+                        intent.removeExtra(EXTRA_BITRATE_REDUCTIONS);
+                        reconnect(intent);
+                    }
+
+                    @Override
+                    public void onPauseStream() {
+                        finish();
+                    }
+
+                    @Override
+                    public void onStopStream() {
+                        displayedFailureDialog = true;
+                        stopConnection(() -> runOnUiThread(quitRunningApp));
+                        finish();
+                    }
+                });
+        streamMenu.setOnDismissListener(dialog -> {
+            streamMenu = null;
+            controllerHandler.setStreamMenuOpen(false);
+            if (connected) {
+                setInputGrabState(wasGrabbed);
+                hideSystemUi(0);
+            }
+        });
+        streamMenu.show();
+    }
+
+    private void savePreference(String key, boolean value) {
+        PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(key, value).apply();
+    }
+
+    @Override
+    public void sendStreamMenuKey(final int keyCode, final boolean down) {
+        runOnUiThread(() -> {
+            if (streamMenu != null) {
+                streamMenu.injectKey(keyCode, down);
+            }
+        });
     }
 
     private byte getLiTouchTypeFromEvent(MotionEvent event) {
@@ -2260,9 +2415,39 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public void stageComplete(String stage) {
     }
 
+    // The bitrate is fixed when the stream starts, so changing it requires a new connection.
+    // The host keeps the running app open and the new connection resumes it.
+    private void reconnect(final Intent intent) {
+        if (!connected) {
+            return;
+        }
+
+        // The old connection is going away on purpose
+        displayedFailureDialog = true;
+        spinner = SpinnerDialog.displayDialog(this, getResources().getString(R.string.conn_establishing_title),
+                getResources().getString(R.string.reconnecting_msg), true);
+
+        // Wait for the old connection to be fully torn down so the two never overlap
+        stopConnection(() -> runOnUiThread(() -> {
+            // The user may have left the stream in the meantime
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            // Finish first, otherwise singleTask would deliver the intent to this instance
+            finish();
+            startActivity(intent);
+        }));
+    }
+
     private void stopConnection() {
+        stopConnection(null);
+    }
+
+    private void stopConnection(final Runnable onStopped) {
         if (connecting || connected) {
             connecting = connected = false;
+            connectionMonitorHandler.removeCallbacks(videoStalled);
             updatePipAutoEnter();
 
             controllerHandler.stop();
@@ -2278,6 +2463,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             new Thread() {
                 public void run() {
                     conn.stop();
+                    if (onStopped != null) {
+                        onStopped.run();
+                    }
                 }
             }.start();
         }
@@ -2335,6 +2523,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             public void run() {
                 // Let the display go to sleep now
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+                if (streamMenu != null) {
+                    streamMenu.dismiss();
+                }
 
                 // Stop processing controller input
                 controllerHandler.stop();
@@ -2411,27 +2603,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (prefConfig.disableWarnings) {
-                    return;
-                }
-
-                if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
-                    if (prefConfig.bitrate > 5000) {
-                        notificationOverlayView.setText(getResources().getString(R.string.slow_connection_msg));
-                    }
-                    else {
-                        notificationOverlayView.setText(getResources().getString(R.string.poor_connection_msg));
-                    }
-
-                    requestedNotificationOverlayVisibility = View.VISIBLE;
-                }
-                else if (connectionStatus == MoonBridge.CONN_STATUS_OKAY) {
-                    requestedNotificationOverlayVisibility = View.GONE;
-                }
-
-                if (!isHidingOverlays) {
-                    notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
-                }
+                // This is reported when many frames are lost in a short time
+                poorConnectionReported = connectionStatus == MoonBridge.CONN_STATUS_POOR;
             }
         });
     }
@@ -2465,7 +2638,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 h.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        setInputGrabState(true);
+                        if (streamMenu == null) {
+                            setInputGrabState(true);
+                        }
                     }
                 }, 500);
 
@@ -2709,6 +2884,91 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 performanceOverlayView.setText(text);
             }
         });
+    }
+
+    @Override
+    public void onNetworkStats(final int rttMs, final int rttVarianceMs, final float lossPercent) {
+        runOnUiThread(() -> {
+            if (!connected) {
+                return;
+            }
+
+            connectionMonitor.update(rttMs, rttVarianceMs, lossPercent, poorConnectionReported);
+            showConnectionIssue();
+
+            connectionMonitorHandler.removeCallbacks(videoStalled);
+            connectionMonitorHandler.postDelayed(videoStalled, ConnectionMonitor.STALL_SECONDS * 1000);
+
+            reduceBitrateIfNeeded();
+        });
+    }
+
+    private void onVideoStalled() {
+        if (!connected) {
+            return;
+        }
+
+        connectionMonitor.onVideoStalled();
+        showConnectionIssue();
+        connectionMonitorHandler.postDelayed(videoStalled, 1000);
+
+        // Reconnecting may bring the video back sooner than waiting for it
+        reduceBitrateIfNeeded();
+    }
+
+    private void showConnectionIssue() {
+        ConnectionMonitor.Issue issue = connectionMonitor.getIssue();
+        if (issue != lastConnectionIssue) {
+            LimeLog.info("Connection issue: " + lastConnectionIssue + " -> " + issue +
+                    " (value: " + connectionMonitor.getIssueValue() + ")");
+            lastConnectionIssue = issue;
+        }
+
+        if (prefConfig.disableWarnings) {
+            return;
+        }
+
+        switch (issue) {
+            case PACKET_LOSS:
+                notificationOverlayView.setText(getString(R.string.conn_issue_loss, connectionMonitor.getIssueValue()));
+                break;
+            case HIGH_LATENCY:
+                notificationOverlayView.setText(getString(R.string.conn_issue_latency, (int)connectionMonitor.getIssueValue()));
+                break;
+            case UNSTABLE:
+                notificationOverlayView.setText(getString(R.string.conn_issue_unstable, (int)connectionMonitor.getIssueValue()));
+                break;
+            case NO_VIDEO:
+                notificationOverlayView.setText(R.string.conn_issue_no_video);
+                break;
+        }
+
+        boolean critical = issue == ConnectionMonitor.Issue.PACKET_LOSS || issue == ConnectionMonitor.Issue.NO_VIDEO;
+        notificationOverlayView.getBackground().mutate().setTint(getResources().getColor(
+                critical ? R.color.tsuki_critical_background : R.color.tsuki_warning_background));
+
+        requestedNotificationOverlayVisibility = issue == ConnectionMonitor.Issue.NONE ? View.GONE : View.VISIBLE;
+        if (!isHidingOverlays) {
+            notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
+        }
+    }
+
+    private void reduceBitrateIfNeeded() {
+        // Don't pull the menu away from the user or bring the stream back from PiP
+        if (!prefConfig.autoBitrate || streamMenu != null || isHidingOverlays) {
+            return;
+        }
+
+        int reductions = getIntent().getIntExtra(EXTRA_BITRATE_REDUCTIONS, 0);
+        int bitrate = connectionMonitor.getRecommendedBitrate(prefConfig.bitrate, reductions);
+        if (bitrate < prefConfig.bitrate) {
+            LimeLog.info("Automatic bitrate: " + prefConfig.bitrate + " -> " + bitrate +
+                    " kbps (reduction " + (reductions + 1) + ")");
+            Toast.makeText(this, getString(R.string.auto_bitrate_reduced, bitrate / 1000f), Toast.LENGTH_LONG).show();
+            reconnect(new Intent(getIntent())
+                    .putExtra(EXTRA_BITRATE, bitrate)
+                    .putExtra(EXTRA_BITRATE_REDUCTIONS, reductions + 1));
+        }
     }
 
     @Override

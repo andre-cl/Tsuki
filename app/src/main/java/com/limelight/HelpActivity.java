@@ -1,6 +1,5 @@
 package com.limelight;
 
-import android.app.Activity;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
@@ -9,9 +8,10 @@ import android.webkit.WebViewClient;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import com.limelight.ui.UiActivity;
 import com.limelight.utils.SpinnerDialog;
 
-public class HelpActivity extends Activity {
+public class HelpActivity extends UiActivity {
 
     private SpinnerDialog loadingDialog;
     private WebView webView;

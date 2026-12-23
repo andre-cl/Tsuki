@@ -44,10 +44,32 @@
         android:layout_marginEnd="10dp"
         android:layout_marginTop="10dp"
         android:layout_gravity="right"
-        android:textAppearance="?android:attr/textAppearanceLarge"
-        android:gravity="right"
-        android:background="#80000000"
+        android:background="@drawable/bg_notification"
+        android:drawableLeft="@drawable/ic_warning"
+        android:drawableStart="@drawable/ic_warning"
+        android:drawablePadding="8dp"
+        android:gravity="center_vertical"
+        android:minHeight="40dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="16dp"
+        android:textColor="@android:color/white"
+        android:textSize="15sp"
+        android:accessibilityLiveRegion="polite"
         android:preferKeepClear="true"
+        android:visibility="gone" />
+
+    <!-- Rotated so the ring starts at the top -->
+    <ProgressBar
+        android:id="@+id/menuHoldProgress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_gravity="center"
+        android:rotation="-90"
+        android:background="@null"
+        android:progressDrawable="@drawable/progress_ring"
+        android:max="1000"
+        android:importantForAccessibility="no"
         android:visibility="gone" />
 
 </merge>

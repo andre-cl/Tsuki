@@ -2,6 +2,17 @@
     <style name="AppBaseTheme" parent="android:Theme.Material">
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:colorPrimary">@color/tsuki_surface</item>
+        <item name="android:colorPrimaryDark">@color/tsuki_background</item>
+        <item name="android:colorAccent">@color/tsuki_accent</item>
+        <item name="android:windowBackground">@color/tsuki_background</item>
+        <item name="android:colorBackground">@color/tsuki_background</item>
+        <!-- Dialogs and popup menus -->
+        <item name="android:colorBackgroundFloating">@color/tsuki_surface</item>
+        <item name="android:contextPopupMenuStyle">@style/TsukiPopupMenu</item>
+        <item name="android:dialogCornerRadius">24dp</item>
+        <item name="android:textColorPrimary">@color/tsuki_text</item>
+        <item name="android:textColorSecondary">@color/tsuki_text_secondary</item>
         <!-- Avoid some systems like MIUI which break the visibility of games title -->
         <item name="android:forceDarkAllowed">false</item>
     </style>

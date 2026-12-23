@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:id="@+id/no_pc_found_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <ProgressBar
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:indeterminate="true"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/searching_pc"
+            android:textColor="@color/tsuki_text_secondary"
+            android:textSize="16sp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/heroCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/heroName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/tsuki_text"
+            android:textSize="30sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/heroStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp"
+            android:textColor="@color/tsuki_text_secondary"
+            android:textSize="16sp"/>
+
+        <Button
+            android:id="@+id/heroPrimary"
+            style="@style/TsukiButton.Primary"
+            android:minHeight="64dp"
+            android:textSize="20sp"/>
+
+        <Button
+            android:id="@+id/heroStop"
+            style="@style/TsukiButton"
+            android:text="@string/menu_stop"
+            android:textColor="@color/tsuki_danger"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/heroApps"
+                style="@style/TsukiButton"
+                android:layout_width="0dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginRight="8dp"
+                android:layout_weight="1"
+                android:text="@string/home_all_apps"/>
+
+            <Button
+                android:id="@+id/heroMore"
+                style="@style/TsukiButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/home_more"/>
+        </LinearLayout>
+    </LinearLayout>
+</merge>

@@ -1,6 +1,5 @@
 package com.limelight;
 
-import android.app.Activity;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -16,6 +15,7 @@ import com.limelight.nvstream.http.NvApp;
 import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.nvstream.http.PairingManager;
 import com.limelight.nvstream.wol.WakeOnLanSender;
+import com.limelight.ui.UiActivity;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -29,7 +29,7 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ShortcutTrampoline extends Activity {
+public class ShortcutTrampoline extends UiActivity {
     private String uuidString;
     private NvApp app;
     private ArrayList<Intent> intentStack = new ArrayList<>();
