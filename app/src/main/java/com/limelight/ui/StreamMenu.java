@@ -20,6 +20,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 
 public class StreamMenu extends Dialog {
     private static final int BITRATE_STEP_KBPS = 500;
+    private static final int MIN_BITRATE_KBPS = 500;
     private static final int MAX_BITRATE_KBPS = 150000;
 
     public interface Listener {
@@ -66,33 +67,30 @@ public class StreamMenu extends Dialog {
         autoBitrate.setChecked(prefConfig.autoBitrate);
         autoBitrate.setOnCheckedChangeListener((v, checked) -> listener.onAutoBitrateChanged(checked));
 
-        final TextView bitrateText = findViewById(R.id.menuBitrateText);
+        TextView bitrateText = findViewById(R.id.menuBitrateText);
+        bitrateText.setText(activity.getString(R.string.menu_bitrate, SeekBarInput.format(prefConfig.bitrate, 1000)));
+
         final Button apply = findViewById(R.id.menuApplyBitrate);
         final SeekBar bitrate = findViewById(R.id.menuBitrate);
-        final int initialProgress = prefConfig.bitrate / BITRATE_STEP_KBPS - 1;
-
-        // SeekBar has no minimum before API 26, so progress 0 represents the first step
-        bitrate.setMax(MAX_BITRATE_KBPS / BITRATE_STEP_KBPS - 1);
-        bitrate.setProgress(initialProgress);
-        bitrate.setKeyProgressIncrement(2);
-        bitrate.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                showBitrate(bitrateText, progress);
-                apply.setVisibility(progress != initialProgress ? View.VISIBLE : View.GONE);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-        showBitrate(bitrateText, bitrate.getProgress());
+        final SeekBarInput bitrateInput = new SeekBarInput(bitrate, findViewById(R.id.menuBitrateValue),
+                MIN_BITRATE_KBPS, MAX_BITRATE_KBPS, BITRATE_STEP_KBPS, 2 * BITRATE_STEP_KBPS, 1000,
+                value -> apply.setVisibility(value != prefConfig.bitrate ? View.VISIBLE : View.GONE));
+        bitrateInput.setValue(prefConfig.bitrate);
         apply.setVisibility(View.GONE);
         apply.setOnClickListener(v -> {
+            int value = bitrateInput.getValue();
+            if (value == SeekBarInput.INVALID) {
+                return;
+            }
             dismiss();
-            listener.onBitrateApplied(toKbps(bitrate.getProgress()));
+            listener.onBitrateApplied(value);
+        });
+
+        // Hidden until requested, so the bitrate can't be changed by accident
+        findViewById(R.id.menuEditBitrate).setOnClickListener(v -> {
+            findViewById(R.id.menuBitrateEditor).setVisibility(View.VISIBLE);
+            bitrate.requestFocus();
+            v.setVisibility(View.GONE);
         });
 
         findViewById(R.id.menuPause).setOnClickListener(v -> {
@@ -111,14 +109,6 @@ public class StreamMenu extends Dialog {
             dismiss();
             listener.onStopStream();
         });
-    }
-
-    private static int toKbps(int progress) {
-        return (progress + 1) * BITRATE_STEP_KBPS;
-    }
-
-    private void showBitrate(TextView view, int progress) {
-        view.setText(getContext().getString(R.string.menu_bitrate, toKbps(progress) / 1000f));
     }
 
     // Controllers handled by our own USB driver don't generate Android key events, so inject them

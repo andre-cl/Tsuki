@@ -137,7 +137,9 @@
     <string name="menu_stats">Stream statistics</string>
     <string name="menu_mouse">Controller as mouse</string>
     <string name="menu_mouse_unavailable">Controller as mouse (connect a controller)</string>
-    <string name="menu_bitrate">Bitrate: %1$.1f Mbps</string>
+    <string name="menu_bitrate">Bitrate: %1$s Mbps</string>
+    <string name="menu_edit_bitrate">Edit</string>
+    <string name="number_out_of_range">Enter a number between %1$s and %2$s</string>
     <string name="menu_apply_bitrate">Apply and reconnect</string>
     <string name="menu_pause">Pause</string>
     <string name="menu_stop">Stop session</string>

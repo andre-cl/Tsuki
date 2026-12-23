@@ -5,16 +5,16 @@ import android.content.Context;
 import android.os.Bundle;
 import android.preference.DialogPreference;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import java.util.Locale;
+import com.limelight.ui.SeekBarInput;
 
 // Based on a Stack Overflow example: http://stackoverflow.com/questions/1974193/slider-on-my-preferencescreen
 public class SeekBarPreference extends DialogPreference
@@ -22,8 +22,7 @@ public class SeekBarPreference extends DialogPreference
     private static final String ANDROID_SCHEMA_URL = "http://schemas.android.com/apk/res/android";
     private static final String SEEKBAR_SCHEMA_URL = "http://schemas.moonlight-stream.com/apk/res/seekbar";
 
-    private SeekBar seekBar;
-    private TextView valueText;
+    private SeekBarInput input;
     private final Context context;
 
     private final String dialogMessage;
@@ -70,7 +69,6 @@ public class SeekBarPreference extends DialogPreference
     @Override
     protected View onCreateDialogView() {
 
-        LinearLayout.LayoutParams params;
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(6, 6, 6, 6);
@@ -82,72 +80,38 @@ public class SeekBarPreference extends DialogPreference
         }
         layout.addView(splashText);
 
-        valueText = new TextView(context);
+        LinearLayout valueLayout = new LinearLayout(context);
+        valueLayout.setGravity(Gravity.CENTER);
+
+        EditText valueText = new EditText(context);
         valueText.setGravity(Gravity.CENTER_HORIZONTAL);
         valueText.setTextSize(32);
-        // Default text for value; hides bug where OnSeekBarChangeListener isn't called when opacity is 0%
-        valueText.setText("0%");
-        params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        layout.addView(valueText, params);
+        valueText.setMinEms(3);
+        valueLayout.addView(valueText);
 
-        seekBar = new SeekBar(context);
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int value, boolean b) {
-                if (value < minValue) {
-                    seekBar.setProgress(minValue);
-                    return;
-                }
+        if (suffix != null) {
+            TextView suffixText = new TextView(context);
+            suffixText.setTextSize(32);
+            suffixText.setText(suffix);
+            valueLayout.addView(suffixText);
+        }
+        layout.addView(valueLayout, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-                int roundedValue = ((value + (stepSize - 1))/stepSize)*stepSize;
-                if (roundedValue != value) {
-                    seekBar.setProgress(roundedValue);
-                    return;
-                }
-
-                String t;
-                if (divisor != 1) {
-                    float floatValue = roundedValue / (float)divisor;
-                    t = String.format((Locale)null, "%.1f", floatValue);
-                }
-                else {
-                    t = String.valueOf(value);
-                }
-                valueText.setText(suffix == null ? t : t.concat(suffix.length() > 1 ? " "+suffix : suffix));
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-
+        SeekBar seekBar = new SeekBar(context);
         layout.addView(seekBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         if (shouldPersist()) {
             currentValue = getPersistedInt(defaultValue);
         }
 
-        seekBar.setMax(maxValue);
-        if (keyStepSize != 0) {
-            seekBar.setKeyProgressIncrement(keyStepSize);
-        }
-        seekBar.setProgress(currentValue);
+        input = new SeekBarInput(seekBar, valueText, minValue, maxValue, stepSize, keyStepSize, divisor, null);
+        input.setValue(currentValue);
+
+        // Start on the slider, so the keyboard only opens when the number is tapped
+        seekBar.setFocusableInTouchMode(true);
+        seekBar.requestFocus();
 
         return layout;
-    }
-
-    @Override
-    protected void onBindDialogView(View v) {
-        super.onBindDialogView(v);
-        seekBar.setMax(maxValue);
-        if (keyStepSize != 0) {
-            seekBar.setKeyProgressIncrement(keyStepSize);
-        }
-        seekBar.setProgress(currentValue);
     }
 
     @Override
@@ -164,8 +128,8 @@ public class SeekBarPreference extends DialogPreference
 
     public void setProgress(int progress) {
         this.currentValue = progress;
-        if (seekBar != null) {
-            seekBar.setProgress(progress);
+        if (input != null) {
+            input.setValue(progress);
         }
     }
     public int getProgress() {
@@ -180,10 +144,15 @@ public class SeekBarPreference extends DialogPreference
         positiveButton.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View view) {
+                int value = input.getValue();
+                if (value == SeekBarInput.INVALID) {
+                    return;
+                }
+
                 if (shouldPersist()) {
-                    currentValue = seekBar.getProgress();
-                    persistInt(seekBar.getProgress());
-                    callChangeListener(seekBar.getProgress());
+                    currentValue = value;
+                    persistInt(value);
+                    callChangeListener(value);
                 }
 
                 getDialog().dismiss();

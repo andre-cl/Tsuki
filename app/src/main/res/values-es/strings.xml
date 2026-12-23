@@ -318,7 +318,9 @@
     <string name="menu_stats">Estadísticas del stream</string>
     <string name="menu_mouse">Mando como ratón</string>
     <string name="menu_mouse_unavailable">Mando como ratón (conecta un mando)</string>
-    <string name="menu_bitrate">Bitrate: %1$.1f Mbps</string>
+    <string name="menu_bitrate">Bitrate: %1$s Mbps</string>
+    <string name="menu_edit_bitrate">Editar</string>
+    <string name="number_out_of_range">Introduce un número entre %1$s y %2$s</string>
     <string name="menu_apply_bitrate">Aplicar y reconectar</string>
     <string name="menu_pause">Pausar</string>
     <string name="menu_stop">Detener sesión</string>

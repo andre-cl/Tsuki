@@ -35,19 +35,64 @@
             style="@style/TsukiMenuSwitch"
             android:text="@string/title_checkbox_auto_bitrate"/>
 
-        <TextView
-            android:id="@+id/menuBitrateText"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="@color/tsuki_text"
-            android:textSize="16sp"/>
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal">
 
-        <SeekBar
-            android:id="@+id/menuBitrate"
+            <TextView
+                android:id="@+id/menuBitrateText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/tsuki_text"
+                android:textSize="16sp"/>
+
+            <Button
+                android:id="@+id/menuEditBitrate"
+                style="@style/TsukiButton"
+                android:layout_width="wrap_content"
+                android:layout_marginTop="0dp"
+                android:minHeight="48dp"
+                android:text="@string/menu_edit_bitrate"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/menuBitrateEditor"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:contentDescription="@string/title_seekbar_bitrate"/>
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <SeekBar
+                android:id="@+id/menuBitrate"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/title_seekbar_bitrate"/>
+
+            <EditText
+                android:id="@+id/menuBitrateValue"
+                android:layout_width="72dp"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:inputType="numberDecimal"
+                android:minHeight="48dp"
+                android:textColor="@color/tsuki_text"
+                android:textSize="16sp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:labelFor="@id/menuBitrateValue"
+                android:text="@string/suffix_seekbar_bitrate_mbps"
+                android:textColor="@color/tsuki_text"
+                android:textSize="16sp"/>
+        </LinearLayout>
 
         <Button
             android:id="@+id/menuApplyBitrate"
