@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.Comparator;
 
 public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
+    private String selectedUuid;
 
     public PcGridAdapter(Context context, PreferenceConfiguration prefs) {
         super(context, getLayoutIdForPreferences(prefs));
@@ -28,6 +29,13 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
     public void updateLayoutWithPreferences(Context context, PreferenceConfiguration prefs) {
         // This will trigger the view to reload with the new layout
         setLayoutId(getLayoutIdForPreferences(prefs));
+    }
+
+    public void setSelectedUuid(String uuid) {
+        if (!uuid.equals(selectedUuid)) {
+            selectedUuid = uuid;
+            notifyDataSetChanged();
+        }
     }
 
     public void addComputer(PcView.ComputerObject computer) {
@@ -50,6 +58,8 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
 
     @Override
     public void populateView(View parentView, ImageView imgView, ProgressBar prgView, TextView txtView, ImageView overlayView, PcView.ComputerObject obj) {
+        parentView.setActivated(obj.details.uuid.equals(selectedUuid));
+
         imgView.setImageResource(R.drawable.ic_computer);
         if (obj.details.state == ComputerDetails.State.ONLINE) {
             imgView.setAlpha(1.0f);

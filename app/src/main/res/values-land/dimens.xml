@@ -1,0 +1,12 @@
+<resources>
+
+    <!-- The PC grid only gets half of the width in landscape -->
+    <dimen name="pc_grid_column">110dp</dimen>
+    <dimen name="pc_grid_padding">8dp</dimen>
+    <dimen name="pc_grid_icon">80dp</dimen>
+    <dimen name="pc_grid_overlay">32dp</dimen>
+    <dimen name="pc_grid_overlay_margin">18dp</dimen>
+    <dimen name="pc_grid_text_width">94dp</dimen>
+    <dimen name="pc_grid_text_size">16sp</dimen>
+
+</resources>

@@ -677,6 +677,7 @@ public class PcView extends UiActivity implements AdapterFragmentCallbacks {
         }
 
         ComputerDetails computer = selected.details;
+        pcGridAdapter.setSelectedUuid(computer.uuid);
         boolean online = computer.state == ComputerDetails.State.ONLINE;
         boolean paired = online && computer.pairState == PairState.PAIRED;
         boolean running = paired && computer.runningGameId != 0;
