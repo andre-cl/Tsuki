@@ -23,6 +23,7 @@ public class ConnectionMonitorTest {
         assertEquals(Issue.PACKET_LOSS, monitor.getIssue());
         feed(4, 5, 1, 0);
         assertEquals(Issue.PACKET_LOSS, monitor.getIssue());
+        assertEquals(4, monitor.getIssueValue(), 0);
         feed(1, 5, 1, 0);
         assertEquals(Issue.NONE, monitor.getIssue());
     }

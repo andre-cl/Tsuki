@@ -159,8 +159,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private final Handler connectionMonitorHandler = new Handler(Looper.getMainLooper());
     private final ConnectionMonitor connectionMonitor = new ConnectionMonitor();
     private boolean poorConnectionReported;
-    private int lastRttMs, lastRttVarianceMs;
-    private float lastLossPercent;
     private final Runnable videoStalled = () -> {
         connectionMonitor.onVideoStalled();
         showConnectionIssue();
@@ -2864,9 +2862,6 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 return;
             }
 
-            lastRttMs = rttMs;
-            lastRttVarianceMs = rttVarianceMs;
-            lastLossPercent = lossPercent;
             connectionMonitor.update(rttMs, rttVarianceMs, lossPercent, poorConnectionReported);
             showConnectionIssue();
 
@@ -2885,13 +2880,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         ConnectionMonitor.Issue issue = connectionMonitor.getIssue();
         switch (issue) {
             case PACKET_LOSS:
-                notificationOverlayView.setText(getString(R.string.conn_issue_loss, lastLossPercent));
+                notificationOverlayView.setText(getString(R.string.conn_issue_loss, connectionMonitor.getIssueValue()));
                 break;
             case HIGH_LATENCY:
-                notificationOverlayView.setText(getString(R.string.conn_issue_latency, lastRttMs));
+                notificationOverlayView.setText(getString(R.string.conn_issue_latency, (int)connectionMonitor.getIssueValue()));
                 break;
             case UNSTABLE:
-                notificationOverlayView.setText(getString(R.string.conn_issue_unstable, lastRttVarianceMs));
+                notificationOverlayView.setText(getString(R.string.conn_issue_unstable, (int)connectionMonitor.getIssueValue()));
                 break;
             case NO_VIDEO:
                 notificationOverlayView.setText(R.string.conn_issue_no_video);

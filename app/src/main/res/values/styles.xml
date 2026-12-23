@@ -56,6 +56,14 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <style name="TsukiIconButton" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
     <style name="TsukiMenuSwitch" parent="@android:style/Widget.CompoundButton">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

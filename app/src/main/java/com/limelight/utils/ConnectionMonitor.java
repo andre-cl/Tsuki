@@ -26,25 +26,27 @@ public class ConnectionMonitor {
     private final int[] badSeconds = new int[Issue.values().length];
     private final int[] goodSeconds = new int[Issue.values().length];
     private final boolean[] active = new boolean[Issue.values().length];
+    private final float[] lastBadValue = new float[Issue.values().length];
     private int connectedSeconds;
     private boolean videoStalled;
 
     public void update(int rttMs, int rttVarianceMs, float lossPercent, boolean poorConnectionReported) {
         connectedSeconds++;
         videoStalled = false;
-        track(Issue.PACKET_LOSS, lossPercent >= LOSS_THRESHOLD_PERCENT || poorConnectionReported);
-        track(Issue.HIGH_LATENCY, rttMs >= RTT_THRESHOLD_MS);
-        track(Issue.UNSTABLE, rttVarianceMs >= RTT_VARIANCE_THRESHOLD_MS);
+        track(Issue.PACKET_LOSS, lossPercent >= LOSS_THRESHOLD_PERCENT || poorConnectionReported, lossPercent);
+        track(Issue.HIGH_LATENCY, rttMs >= RTT_THRESHOLD_MS, rttMs);
+        track(Issue.UNSTABLE, rttVarianceMs >= RTT_VARIANCE_THRESHOLD_MS, rttVarianceMs);
     }
 
     public void onVideoStalled() {
         videoStalled = true;
     }
 
-    private void track(Issue issue, boolean bad) {
+    private void track(Issue issue, boolean bad, float value) {
         int i = issue.ordinal();
         if (bad) {
             goodSeconds[i] = 0;
+            lastBadValue[i] = value;
             if (++badSeconds[i] >= BAD_SECONDS_TO_SHOW) {
                 active[i] = true;
             }
@@ -67,6 +69,11 @@ public class ConnectionMonitor {
             }
         }
         return Issue.NONE;
+    }
+
+    // Measurement from the last bad second, so a warning about to clear doesn't report a healthy value
+    public float getIssueValue() {
+        return lastBadValue[getIssue().ordinal()];
     }
 
     /**

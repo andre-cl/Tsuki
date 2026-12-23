@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/app_label"
+        android:textColor="@color/tsuki_text"
+        android:textSize="24sp"
+        android:textStyle="bold"/>
+
+    <ImageButton
+        android:id="@+id/manuallyAddPc"
+        style="@style/TsukiIconButton"
+        android:contentDescription="@string/home_add_pc"
+        android:src="@drawable/ic_add"/>
+
+    <ImageButton
+        android:id="@+id/helpButton"
+        style="@style/TsukiIconButton"
+        android:contentDescription="@string/home_help"
+        android:src="@drawable/ic_help"/>
+
+    <ImageButton
+        android:id="@+id/settingsButton"
+        style="@style/TsukiIconButton"
+        android:contentDescription="@string/home_settings"
+        android:src="@drawable/ic_settings"/>
+</LinearLayout>
