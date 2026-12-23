@@ -32,6 +32,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.GameGestures;
 import com.limelight.ui.StreamMenu;
 import com.limelight.ui.StreamView;
+import com.limelight.utils.ConnectionMonitor;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
@@ -62,6 +63,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.preference.PreferenceManager;
 import android.util.Rational;
 import android.view.Display;
@@ -153,6 +155,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
 
+    private static final int VIDEO_STALL_TIMEOUT_MS = 3000;
+    private final Handler connectionMonitorHandler = new Handler(Looper.getMainLooper());
+    private final ConnectionMonitor connectionMonitor = new ConnectionMonitor();
+    private boolean poorConnectionReported;
+    private int lastRttMs, lastRttVarianceMs;
+    private float lastLossPercent;
+    private final Runnable videoStalled = () -> {
+        connectionMonitor.onVideoStalled();
+        showConnectionIssue();
+    };
+
     private StreamMenu streamMenu;
     private Runnable quitRunningApp;
 
@@ -188,6 +201,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     public static final String EXTRA_SERVER_CERT = "ServerCert";
     public static final String EXTRA_PREFER_HTTPS = "PreferHttps";
     public static final String EXTRA_BITRATE = "Bitrate"; // Overrides the preference for this connection only
+    public static final String EXTRA_BITRATE_REDUCTIONS = "BitrateReductions";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -1606,6 +1620,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                         Intent intent = new Intent(getIntent());
                         intent.removeExtra(EXTRA_BITRATE);
+                        intent.removeExtra(EXTRA_BITRATE_REDUCTIONS);
                         reconnect(intent);
                     }
 
@@ -2398,6 +2413,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private void stopConnection(final Runnable onStopped) {
         if (connecting || connected) {
             connecting = connected = false;
+            connectionMonitorHandler.removeCallbacks(videoStalled);
             updatePipAutoEnter();
 
             controllerHandler.stop();
@@ -2553,27 +2569,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (prefConfig.disableWarnings) {
-                    return;
-                }
-
-                if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
-                    if (prefConfig.bitrate > 5000) {
-                        notificationOverlayView.setText(getResources().getString(R.string.slow_connection_msg));
-                    }
-                    else {
-                        notificationOverlayView.setText(getResources().getString(R.string.poor_connection_msg));
-                    }
-
-                    requestedNotificationOverlayVisibility = View.VISIBLE;
-                }
-                else if (connectionStatus == MoonBridge.CONN_STATUS_OKAY) {
-                    requestedNotificationOverlayVisibility = View.GONE;
-                }
-
-                if (!isHidingOverlays) {
-                    notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
-                }
+                // This is reported when many frames are lost in a short time
+                poorConnectionReported = connectionStatus == MoonBridge.CONN_STATUS_POOR;
             }
         });
     }
@@ -2853,6 +2850,73 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 performanceOverlayView.setText(text);
             }
         });
+    }
+
+    @Override
+    public void onNetworkStats(final int rttMs, final int rttVarianceMs, final float lossPercent) {
+        runOnUiThread(() -> {
+            if (!connected) {
+                return;
+            }
+
+            lastRttMs = rttMs;
+            lastRttVarianceMs = rttVarianceMs;
+            lastLossPercent = lossPercent;
+            connectionMonitor.update(rttMs, rttVarianceMs, lossPercent, poorConnectionReported);
+            showConnectionIssue();
+
+            connectionMonitorHandler.removeCallbacks(videoStalled);
+            connectionMonitorHandler.postDelayed(videoStalled, VIDEO_STALL_TIMEOUT_MS);
+
+            reduceBitrateIfNeeded();
+        });
+    }
+
+    private void showConnectionIssue() {
+        if (prefConfig.disableWarnings) {
+            return;
+        }
+
+        ConnectionMonitor.Issue issue = connectionMonitor.getIssue();
+        switch (issue) {
+            case PACKET_LOSS:
+                notificationOverlayView.setText(getString(R.string.conn_issue_loss, lastLossPercent));
+                break;
+            case HIGH_LATENCY:
+                notificationOverlayView.setText(getString(R.string.conn_issue_latency, lastRttMs));
+                break;
+            case UNSTABLE:
+                notificationOverlayView.setText(getString(R.string.conn_issue_unstable, lastRttVarianceMs));
+                break;
+            case NO_VIDEO:
+                notificationOverlayView.setText(R.string.conn_issue_no_video);
+                break;
+        }
+
+        boolean critical = issue == ConnectionMonitor.Issue.PACKET_LOSS || issue == ConnectionMonitor.Issue.NO_VIDEO;
+        notificationOverlayView.getBackground().mutate().setTint(getResources().getColor(
+                critical ? R.color.tsuki_critical_background : R.color.tsuki_warning_background));
+
+        requestedNotificationOverlayVisibility = issue == ConnectionMonitor.Issue.NONE ? View.GONE : View.VISIBLE;
+        if (!isHidingOverlays) {
+            notificationOverlayView.setVisibility(requestedNotificationOverlayVisibility);
+        }
+    }
+
+    private void reduceBitrateIfNeeded() {
+        // Don't pull the menu away from the user or bring the stream back from PiP
+        if (!prefConfig.autoBitrate || streamMenu != null || isHidingOverlays) {
+            return;
+        }
+
+        int reductions = getIntent().getIntExtra(EXTRA_BITRATE_REDUCTIONS, 0);
+        int bitrate = connectionMonitor.getRecommendedBitrate(prefConfig.bitrate, reductions);
+        if (bitrate < prefConfig.bitrate) {
+            Toast.makeText(this, getString(R.string.auto_bitrate_reduced, bitrate / 1000f), Toast.LENGTH_LONG).show();
+            reconnect(new Intent(getIntent())
+                    .putExtra(EXTRA_BITRATE, bitrate)
+                    .putExtra(EXTRA_BITRATE_REDUCTIONS, reductions + 1));
+        }
     }
 
     @Override

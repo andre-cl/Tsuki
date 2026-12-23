@@ -287,6 +287,11 @@
     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
     <string name="mouse_mode_on">El mando ahora es un ratón</string>
     <string name="mouse_mode_off">El mando vuelve a ser un mando</string>
+    <string name="conn_issue_loss">Pérdida de paquetes · %1$.0f %%</string>
+    <string name="conn_issue_latency">Latencia alta · %1$d ms</string>
+    <string name="conn_issue_unstable">Conexión inestable · ±%1$d ms</string>
+    <string name="conn_issue_no_video">No llega vídeo de tu PC</string>
+    <string name="auto_bitrate_reduced">Pérdida de paquetes persistente. Bajando el bitrate a %1$.1f Mbps</string>
     <string name="menu_continue">Volver al juego</string>
     <string name="menu_stats">Estadísticas del stream</string>
     <string name="menu_mouse">Mando como ratón</string>
