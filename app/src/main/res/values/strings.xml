@@ -139,9 +139,9 @@
     <string name="menu_mouse_unavailable">Controller as mouse (connect a controller)</string>
     <string name="menu_bitrate">Bitrate: %1$.1f Mbps</string>
     <string name="menu_apply_bitrate">Apply and reconnect</string>
-    <string name="menu_pause">Pause (keep game open)</string>
+    <string name="menu_pause">Pause</string>
     <string name="menu_stop">Stop session</string>
-    <string name="menu_stop_confirm">Unsaved progress will be lost. Press again to stop</string>
+    <string name="menu_stop_confirm">The game will close. Stop?</string>
     <string name="title_checkbox_auto_bitrate">Automatic bitrate</string>
     <string name="summary_checkbox_auto_bitrate">Lower the bitrate when packet loss persists. The stream reconnects briefly and never exceeds the bitrate you chose</string>
     <string name="reconnecting_msg">Applying changes. Your game is still running…</string>

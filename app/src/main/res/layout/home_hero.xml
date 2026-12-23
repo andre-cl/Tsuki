@@ -74,8 +74,8 @@
                 android:id="@+id/heroApps"
                 style="@style/TsukiButton"
                 android:layout_width="0dp"
-                android:layout_marginEnd="4dp"
-                android:layout_marginRight="4dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginRight="8dp"
                 android:layout_weight="1"
                 android:text="@string/home_all_apps"/>
 
@@ -83,8 +83,6 @@
                 android:id="@+id/heroMore"
                 style="@style/TsukiButton"
                 android:layout_width="0dp"
-                android:layout_marginLeft="4dp"
-                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:text="@string/home_more"/>
         </LinearLayout>

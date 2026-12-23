@@ -140,6 +140,20 @@ public class PcView extends Activity implements AdapterFragmentCallbacks {
 
         UiHelper.notifyNewRootView(this);
 
+        // Paint the whole window, including the area under the status bar
+        getWindow().setBackgroundDrawableResource(R.drawable.bg_home);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // notifyNewRootView() only pads the tappable area, which can be shorter than the status bar
+            final View root = findViewById(R.id.homeRoot);
+            final int basePadding = root.getPaddingTop();
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                v.setPadding(v.getPaddingLeft(), basePadding +
+                                insets.getSystemWindowInsetTop() - insets.getTappableElementInsets().top,
+                        v.getPaddingRight(), v.getPaddingBottom());
+                return insets;
+            });
+        }
+
         // Allow floating expanded PiP overlays while browsing PCs
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setShouldDockBigOverlays(false);
