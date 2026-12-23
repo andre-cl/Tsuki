@@ -2,7 +2,8 @@ package com.limelight.utils;
 
 /**
  * Turns the network statistics of one connection into a stable issue to show to the user, and
- * decides when lowering the bitrate is worth a reconnection. Expects one update per second.
+ * decides when lowering the bitrate is worth a reconnection. Expects one update per second, or
+ * one stall report per second while no video arrives.
  * Not thread-safe.
  */
 public class ConnectionMonitor {
@@ -10,14 +11,21 @@ public class ConnectionMonitor {
     public enum Issue { NONE, UNSTABLE, HIGH_LATENCY, PACKET_LOSS, NO_VIDEO }
 
     private static final float LOSS_THRESHOLD_PERCENT = 2;
+    private static final float SEVERE_LOSS_THRESHOLD_PERCENT = 10;
     private static final int RTT_THRESHOLD_MS = 60;
     private static final int RTT_VARIANCE_THRESHOLD_MS = 20;
 
-    // Issues must persist to appear and stay away to disappear, so the warning doesn't flicker
+    // Time without video before the first stall report
+    public static final int STALL_SECONDS = 3;
+
+    // Issues must persist to appear (unless loss is severe) and stay away to disappear,
+    // so the warning doesn't flicker
     private static final int BAD_SECONDS_TO_SHOW = 3;
     private static final int GOOD_SECONDS_TO_HIDE = 5;
 
-    private static final int LOSS_SECONDS_TO_REDUCE = 15;
+    // Loss usually comes in bursts, so bad seconds don't need to be consecutive
+    private static final int LOSS_SECONDS_TO_REDUCE = 5;
+    private static final int LOSS_WINDOW_MASK = (1 << 30) - 1; // Last 30 seconds
     private static final int MIN_SECONDS_BETWEEN_REDUCTIONS = 60;
     private static final int MAX_REDUCTIONS = 3;
     private static final int MIN_BITRATE_KBPS = 5000;
@@ -27,26 +35,45 @@ public class ConnectionMonitor {
     private final int[] goodSeconds = new int[Issue.values().length];
     private final boolean[] active = new boolean[Issue.values().length];
     private final float[] lastBadValue = new float[Issue.values().length];
+    private int recentLoss; // One bit per second, the lowest is the latest
     private int connectedSeconds;
     private boolean videoStalled;
 
     public void update(int rttMs, int rttVarianceMs, float lossPercent, boolean poorConnectionReported) {
-        connectedSeconds++;
         videoStalled = false;
+        // The poor connection report lags behind, so it would count the same burst several times here
+        recordSecond(lossPercent >= LOSS_THRESHOLD_PERCENT);
         track(Issue.PACKET_LOSS, lossPercent >= LOSS_THRESHOLD_PERCENT || poorConnectionReported, lossPercent);
+        if (lossPercent >= SEVERE_LOSS_THRESHOLD_PERCENT) {
+            active[Issue.PACKET_LOSS.ordinal()] = true;
+        }
         track(Issue.HIGH_LATENCY, rttMs >= RTT_THRESHOLD_MS, rttMs);
         track(Issue.UNSTABLE, rttVarianceMs >= RTT_VARIANCE_THRESHOLD_MS, rttVarianceMs);
     }
 
+    /**
+     * Call after STALL_SECONDS without video and then every second until it comes back.
+     */
     public void onVideoStalled() {
+        for (int i = videoStalled ? 1 : STALL_SECONDS; i > 0; i--) {
+            recordSecond(true);
+        }
         videoStalled = true;
+    }
+
+    private void recordSecond(boolean lost) {
+        connectedSeconds++;
+        recentLoss = (recentLoss << 1 | (lost ? 1 : 0)) & LOSS_WINDOW_MASK;
     }
 
     private void track(Issue issue, boolean bad, float value) {
         int i = issue.ordinal();
         if (bad) {
             goodSeconds[i] = 0;
-            lastBadValue[i] = value;
+            // A poor connection can still be reported once the measured loss is back to 0
+            if (value > 0) {
+                lastBadValue[i] = value;
+            }
             if (++badSeconds[i] >= BAD_SECONDS_TO_SHOW) {
                 active[i] = true;
             }
@@ -81,7 +108,9 @@ public class ConnectionMonitor {
      * @return the bitrate to reconnect with, or the current one if it should not change
      */
     public int getRecommendedBitrate(int currentKbps, int reductions) {
-        if (badSeconds[Issue.PACKET_LOSS.ordinal()] < LOSS_SECONDS_TO_REDUCE ||
+        // Don't reconnect if loss is already over or the host just paused the video
+        boolean losingNow = (recentLoss & 1) != 0;
+        if (!losingNow || Integer.bitCount(recentLoss) < LOSS_SECONDS_TO_REDUCE ||
                 reductions >= MAX_REDUCTIONS ||
                 currentKbps <= MIN_BITRATE_KBPS ||
                 (reductions > 0 && connectedSeconds < MIN_SECONDS_BETWEEN_REDUCTIONS)) {

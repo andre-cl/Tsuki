@@ -31,7 +31,7 @@ public class ConnectionMonitorTest {
     @Test
     public void isolatedBadSecondsAreIgnored() {
         for (int i = 0; i < 10; i++) {
-            feed(2, 100, 50, 10);
+            feed(2, 100, 50, 5);
             feed(1, 5, 1, 0);
         }
         assertEquals(Issue.NONE, monitor.getIssue());
@@ -67,10 +67,62 @@ public class ConnectionMonitorTest {
 
     @Test
     public void bitrateDropsOnlyAfterSustainedLoss() {
-        feed(14, 5, 1, 5);
+        feed(4, 5, 1, 5);
         assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
         feed(1, 5, 1, 5);
         assertEquals(14000, monitor.getRecommendedBitrate(20000, 0));
+    }
+
+    // Seconds 16:15:25 to 16:15:40 of a real stream
+    @Test
+    public void lossBurstsWarnAtOnceAndDropBitrate() {
+        float[] loss = {25, 0, 0, 0, 0, 14, 0, 50, 0, 1, 0, 98, 0, 0, 40};
+        for (int i = 0; i < loss.length; i++) {
+            feed(1, 5, 1, loss[i]);
+            if (loss[i] >= 10) {
+                assertEquals(Issue.PACKET_LOSS, monitor.getIssue());
+                assertEquals(loss[i], monitor.getIssueValue(), 0);
+            }
+            assertEquals(i == loss.length - 1 ? 14000 : 20000, monitor.getRecommendedBitrate(20000, 0));
+        }
+    }
+
+    @Test
+    public void onlySevereLossWarnsAtOnce() {
+        feed(1, 5, 1, 9.9f);
+        assertEquals(Issue.NONE, monitor.getIssue());
+        feed(5, 5, 1, 0);
+        feed(1, 5, 1, 10);
+        assertEquals(Issue.PACKET_LOSS, monitor.getIssue());
+    }
+
+    @Test
+    public void lateReportKeepsMeasuredLoss() {
+        feed(1, 5, 1, 40);
+        monitor.update(5, 1, 0, true);
+        assertEquals(Issue.PACKET_LOSS, monitor.getIssue());
+        assertEquals(40, monitor.getIssueValue(), 0);
+    }
+
+    @Test
+    public void stalledSecondsCountAsLossOnceVideoReturns() {
+        monitor.onVideoStalled();
+        feed(1, 5, 1, 90);
+        assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
+        monitor.onVideoStalled();
+        monitor.onVideoStalled();
+        feed(1, 5, 1, 0);
+        assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
+        feed(1, 5, 1, 90);
+        assertEquals(14000, monitor.getRecommendedBitrate(20000, 0));
+    }
+
+    @Test
+    public void oldLossIsForgotten() {
+        feed(4, 5, 1, 5);
+        feed(26, 5, 1, 0);
+        feed(1, 5, 1, 5);
+        assertEquals(20000, monitor.getRecommendedBitrate(20000, 0));
     }
 
     @Test

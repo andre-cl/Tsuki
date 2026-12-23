@@ -155,14 +155,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private MediaCodecDecoderRenderer decoderRenderer;
     private boolean reportedCrash;
 
-    private static final int VIDEO_STALL_TIMEOUT_MS = 3000;
     private final Handler connectionMonitorHandler = new Handler(Looper.getMainLooper());
     private final ConnectionMonitor connectionMonitor = new ConnectionMonitor();
     private boolean poorConnectionReported;
-    private final Runnable videoStalled = () -> {
-        connectionMonitor.onVideoStalled();
-        showConnectionIssue();
-    };
+    private ConnectionMonitor.Issue lastConnectionIssue = ConnectionMonitor.Issue.NONE;
+    private final Runnable videoStalled = this::onVideoStalled;
 
     private StreamMenu streamMenu;
     private Runnable quitRunningApp;
@@ -2866,18 +2863,35 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             showConnectionIssue();
 
             connectionMonitorHandler.removeCallbacks(videoStalled);
-            connectionMonitorHandler.postDelayed(videoStalled, VIDEO_STALL_TIMEOUT_MS);
+            connectionMonitorHandler.postDelayed(videoStalled, ConnectionMonitor.STALL_SECONDS * 1000);
 
             reduceBitrateIfNeeded();
         });
     }
 
+    private void onVideoStalled() {
+        if (!connected) {
+            return;
+        }
+
+        // The bitrate is only reduced once video is back, since reconnecting could fail now
+        connectionMonitor.onVideoStalled();
+        showConnectionIssue();
+        connectionMonitorHandler.postDelayed(videoStalled, 1000);
+    }
+
     private void showConnectionIssue() {
+        ConnectionMonitor.Issue issue = connectionMonitor.getIssue();
+        if (issue != lastConnectionIssue) {
+            LimeLog.info("Connection issue: " + lastConnectionIssue + " -> " + issue +
+                    " (value: " + connectionMonitor.getIssueValue() + ")");
+            lastConnectionIssue = issue;
+        }
+
         if (prefConfig.disableWarnings) {
             return;
         }
 
-        ConnectionMonitor.Issue issue = connectionMonitor.getIssue();
         switch (issue) {
             case PACKET_LOSS:
                 notificationOverlayView.setText(getString(R.string.conn_issue_loss, connectionMonitor.getIssueValue()));
@@ -2912,6 +2926,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         int reductions = getIntent().getIntExtra(EXTRA_BITRATE_REDUCTIONS, 0);
         int bitrate = connectionMonitor.getRecommendedBitrate(prefConfig.bitrate, reductions);
         if (bitrate < prefConfig.bitrate) {
+            LimeLog.info("Automatic bitrate: " + prefConfig.bitrate + " -> " + bitrate +
+                    " kbps (reduction " + (reductions + 1) + ")");
             Toast.makeText(this, getString(R.string.auto_bitrate_reduced, bitrate / 1000f), Toast.LENGTH_LONG).show();
             reconnect(new Intent(getIntent())
                     .putExtra(EXTRA_BITRATE, bitrate)
