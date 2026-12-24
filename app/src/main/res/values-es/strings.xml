@@ -293,9 +293,10 @@
     <string name="conn_issue_no_video">No llega vídeo de tu PC</string>
     <string name="auto_bitrate_reduced">Pérdida de paquetes persistente. Bajando el bitrate a %1$.1f Mbps</string>
     <string name="title_orientation_list">Orientación del stream</string>
-    <string name="summary_orientation_list">Posición de la pantalla durante el stream. Los controles en pantalla están pensados para horizontal</string>
+    <string name="summary_orientation_list">Posición de la pantalla durante el stream. Por defecto sigue la orientación de la interfaz. Los controles en pantalla están pensados para horizontal</string>
     <string name="title_ui_orientation_list">Orientación de la interfaz</string>
     <string name="summary_ui_orientation_list">Posición de los menús. En automática pasa a horizontal al conectar un gamepad, o a horizontal invertida si eliges automática invertida</string>
+    <string name="orientation_same_as_ui">Igual que la interfaz</string>
     <string name="orientation_auto">Automática</string>
     <string name="orientation_auto_reversed">Automática invertida</string>
     <string name="orientation_landscape">Horizontal</string>
@@ -310,7 +311,7 @@
     <string name="home_action_wake">Encender</string>
     <string name="home_action_pair">Emparejar</string>
     <string name="home_action_resume">Reanudar</string>
-    <string name="home_action_play">Jugar en Big Picture</string>
+    <string name="home_action_play">Jugar</string>
     <string name="home_all_apps">Todas las apps</string>
     <string name="home_more">Más opciones</string>
     <string name="home_add_pc">Añadir PC</string>

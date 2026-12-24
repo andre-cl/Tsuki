@@ -705,6 +705,8 @@ public class PcView extends UiActivity implements AdapterFragmentCallbacks {
 
         heroName.setText(computer.name);
         heroStatus.setText(status);
+        heroStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                PcGridAdapter.getStatusIcon(computer.state), 0, 0, 0);
         heroPrimary.setText(action);
         heroPrimary.setAlpha(computer.state == ComputerDetails.State.UNKNOWN ? 0.5f : 1.0f);
         heroStop.setVisibility(running ? View.VISIBLE : View.GONE);

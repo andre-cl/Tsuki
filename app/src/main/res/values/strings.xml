@@ -113,9 +113,10 @@
     <string name="auto_bitrate_reduced">Persistent packet loss. Lowering bitrate to %1$.1f Mbps</string>
     <string name="category_tsuki_settings" translatable="false">Tsuki</string>
     <string name="title_orientation_list">Stream orientation</string>
-    <string name="summary_orientation_list">Screen position while streaming. On-screen controls are designed for landscape</string>
+    <string name="summary_orientation_list">Screen position while streaming. Follows the interface orientation by default. On-screen controls are designed for landscape</string>
     <string name="title_ui_orientation_list">Interface orientation</string>
     <string name="summary_ui_orientation_list">Screen position in the menus. Automatic switches to landscape when a gamepad is connected, or to reversed landscape if you choose its reversed version</string>
+    <string name="orientation_same_as_ui">Same as interface</string>
     <string name="orientation_auto">Automatic</string>
     <string name="orientation_auto_reversed">Automatic (reversed)</string>
     <string name="orientation_landscape">Landscape</string>
@@ -130,7 +131,7 @@
     <string name="home_action_wake">Wake up</string>
     <string name="home_action_pair">Pair</string>
     <string name="home_action_resume">Resume</string>
-    <string name="home_action_play">Play in Big Picture</string>
+    <string name="home_action_play">Play</string>
     <string name="home_all_apps">All apps</string>
     <string name="home_more">More options</string>
     <string name="home_add_pc">Add PC</string>

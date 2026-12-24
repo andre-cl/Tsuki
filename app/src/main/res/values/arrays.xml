@@ -139,14 +139,17 @@
     </string-array>
 
     <string-array name="orientation_names">
+        <item>@string/orientation_same_as_ui</item>
         <item>@string/orientation_auto</item>
         <item>@string/orientation_landscape</item>
         <item>@string/orientation_reverse_landscape</item>
         <item>@string/orientation_portrait</item>
         <item>@string/orientation_reverse_portrait</item>
     </string-array>
+    <!-- "auto" is the default already saved on existing installs, so it means "same as interface" -->
     <string-array name="orientation_values" translatable="false">
         <item>auto</item>
+        <item>stream_auto</item>
         <item>landscape</item>
         <item>reverse_landscape</item>
         <item>portrait</item>

@@ -12,14 +12,17 @@ import com.limelight.preferences.PreferenceConfiguration;
 /** Base for every activity except the stream itself. Applies the interface orientation setting. */
 public abstract class UiActivity extends Activity implements InputManager.InputDeviceListener {
 
-    private void applyOrientation() {
-        PreferenceConfiguration prefs = PreferenceConfiguration.readPreferences(this);
+    public static int getUiOrientation(PreferenceConfiguration prefs) {
         int orientation = prefs.uiOrientation;
         if (orientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED && ControllerHandler.isGamepadConnected()) {
             orientation = prefs.uiOrientationAutoReversed ?
                     ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
         }
-        setRequestedOrientation(orientation);
+        return orientation;
+    }
+
+    private void applyOrientation() {
+        setRequestedOrientation(getUiOrientation(PreferenceConfiguration.readPreferences(this)));
     }
 
     @Override

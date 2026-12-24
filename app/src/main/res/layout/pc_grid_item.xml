@@ -30,6 +30,14 @@
             android:layout_height="@dimen/pc_grid_overlay"
             android:indeterminate="true">
         </ProgressBar>
+        <ImageView
+            android:id="@+id/grid_status"
+            android:layout_alignTop="@id/grid_image"
+            android:layout_alignEnd="@id/grid_image"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no">
+        </ImageView>
     </RelativeLayout>
     <TextView
         android:id="@+id/grid_text"
