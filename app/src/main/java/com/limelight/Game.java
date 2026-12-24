@@ -32,6 +32,7 @@ import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.GameGestures;
 import com.limelight.ui.StreamMenu;
 import com.limelight.ui.StreamView;
+import com.limelight.ui.UiActivity;
 import com.limelight.utils.ConnectionMonitor;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.ServerHelper;
@@ -568,8 +569,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     private void setPreferredOrientationForCurrentDisplay() {
-        if (prefConfig.orientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-            setRequestedOrientation(prefConfig.orientation);
+        int orientation = prefConfig.orientationSameAsUi ?
+                UiActivity.getUiOrientation(prefConfig) : prefConfig.orientation;
+        if (orientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+            setRequestedOrientation(orientation);
             return;
         }
 

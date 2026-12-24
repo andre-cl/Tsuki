@@ -9,18 +9,18 @@
             android:summary="@string/summary_checkbox_auto_bitrate"
             android:defaultValue="false" />
         <ListPreference
-            android:key="list_orientation"
-            android:title="@string/title_orientation_list"
-            android:summary="@string/summary_orientation_list"
-            android:entries="@array/orientation_names"
-            android:entryValues="@array/orientation_values"
-            android:defaultValue="auto" />
-        <ListPreference
             android:key="list_ui_orientation"
             android:title="@string/title_ui_orientation_list"
             android:summary="@string/summary_ui_orientation_list"
             android:entries="@array/ui_orientation_names"
             android:entryValues="@array/ui_orientation_values"
+            android:defaultValue="auto" />
+        <ListPreference
+            android:key="list_orientation"
+            android:title="@string/title_orientation_list"
+            android:summary="@string/summary_orientation_list"
+            android:entries="@array/orientation_names"
+            android:entryValues="@array/orientation_values"
             android:defaultValue="auto" />
         <com.limelight.preferences.SeekBarPreference
             android:key="seekbar_stream_menu_hold_ms"

@@ -31,6 +31,17 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
         setLayoutId(getLayoutIdForPreferences(prefs));
     }
 
+    public static int getStatusIcon(ComputerDetails.State state) {
+        switch (state) {
+            case ONLINE:
+                return R.drawable.ic_status_online;
+            case OFFLINE:
+                return R.drawable.ic_status_offline;
+            default:
+                return 0;
+        }
+    }
+
     public void setSelectedUuid(String uuid) {
         if (!uuid.equals(selectedUuid)) {
             selectedUuid = uuid;
@@ -67,6 +78,9 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
         else {
             imgView.setAlpha(0.4f);
         }
+
+        // 0 clears the dot while the state is still unknown
+        ((ImageView) parentView.findViewById(R.id.grid_status)).setImageResource(getStatusIcon(obj.details.state));
 
         if (obj.details.state == ComputerDetails.State.UNKNOWN) {
             prgView.setVisibility(View.VISIBLE);

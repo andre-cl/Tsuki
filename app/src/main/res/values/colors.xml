@@ -10,4 +10,6 @@
     <color name="tsuki_danger">#FF8A80</color>
     <color name="tsuki_warning_background">#E68A5300</color>
     <color name="tsuki_critical_background">#E6A3262A</color>
+    <color name="tsuki_online">#4CD97B</color>
+    <color name="tsuki_offline">#FF5252</color>
 </resources>
